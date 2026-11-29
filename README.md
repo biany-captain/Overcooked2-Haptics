@@ -2,7 +2,7 @@
 
 Windows《胡闹厨房2》XInput触觉增强MOD。在原项目上增量开发，保留Combo A、长低频负反馈、危险协调器、F6/F10和已验收的精简控制。
 
-**当前状态（2026-11-29）：用户报告实际四星无声、F6试音有声。0.6.3日志确认8次播放调用，但BGM静音全部匹配0个音源。0.6.4修正独立PersistentMusic漏识别，并补充播放/监听器/SFX及停止时序日志；核心145/配置20/接口12项检查和目标编译通过，真实无声原因仍需新实测确认。** 日常上菜/传菜/Combo个人反馈、星级/拒单/超时/危险本队共享的范围保留。见[四星排查](docs/investigation-four-star-audio.md)、[报告](docs/test-report.md)和[范围设计](docs/design-team-stars.md)。
+**当前状态（2026-11-29）：用户报告实际四星无声、F6试音有声。0.6.3日志确认8次播放调用，但BGM静音全部匹配0个音源。0.6.4修正独立PersistentMusic漏识别，并补充播放/监听器/SFX及停止时序日志；候选已安装，核心145/配置20/接口12项检查和目标编译通过，真实无声原因仍需新实测确认。** 日常上菜/传菜/Combo个人反馈、星级/拒单/超时/危险本队共享的范围保留。见[四星排查](docs/investigation-four-star-audio.md)、[报告](docs/test-report.md)和[范围设计](docs/design-team-stars.md)。
 
 [仓库](https://github.com/biany-captain/Overcooked2-Haptics) · [v1.7需求](docs/requirements-star-feedback-v1.7.md) · [已确认增量方案](docs/design-star-feedback-v1.7.md) · [审计](docs/audit-star-feedback-v1.7.md) · [报告](docs/test-report.md) · [测试清单](docs/batch-test-v1.7.md) · [路线图](docs/roadmap.md)
 
