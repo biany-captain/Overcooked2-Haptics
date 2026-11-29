@@ -17,25 +17,30 @@ namespace OC2Haptic.Core
         public TemporaryMusicMute(Func<T,bool> alive,Func<T,bool> music,Func<T,bool?> read,Func<T,bool,bool> write)
         {this.alive=alive;this.music=music;this.read=read;this.write=write;Focused=true;}
         public bool SetFocused(bool focused){Focused=focused;return focused || End();}
-        public bool Apply(IEnumerable<T> sources)
+        public bool Apply(IEnumerable<T> sources){return Apply(sources,null);}
+        public bool Apply(IEnumerable<T> sources,IEnumerable<T> knownMusic)
         {
             if(!Focused)return End();
             selected.Clear();LastError="";bool success=true;
+            if(knownMusic!=null)foreach(T source in knownMusic)success=Select(source,true) && success;
             foreach(T source in sources)
-            {
-                if(source==null)continue;
-                try
-                {
-                    if(!alive(source) || !music(source))continue;
-                    selected.Add(source);bool? value=read(source);
-                    if(!value.HasValue){LastError="source state unavailable";success=false;continue;}
-                    if(!originals.ContainsKey(source))originals.Add(source,value.Value);
-                    else if(!value.Value)originals[source]=false;
-                    if(!value.Value && !write(source,true)){LastError="source mute refused";success=false;}
-                }
-                catch(Exception error){LastError=error.Message;success=false;}
-            }
+                success=Select(source,false) && success;
             return ReleaseUnselected() && success;
+        }
+        private bool Select(T source,bool knownMusic)
+        {
+            if(source==null || selected.Contains(source))return true;
+            try
+            {
+                if(!alive(source) || (!knownMusic && !music(source)))return true;
+                selected.Add(source);bool? value=read(source);
+                if(!value.HasValue){LastError="source state unavailable";return false;}
+                if(!originals.ContainsKey(source))originals.Add(source,value.Value);
+                else if(!value.Value)originals[source]=false;
+                if(!value.Value && !write(source,true)){LastError="source mute refused";return false;}
+                return true;
+            }
+            catch(Exception error){LastError=error.Message;return false;}
         }
         public bool End(){selected.Clear();LastError="";return ReleaseUnselected();}
         private bool ReleaseUnselected()

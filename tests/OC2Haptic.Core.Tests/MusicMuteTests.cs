@@ -13,6 +13,7 @@ internal static class MusicMuteTests
         tests.Add("music source failures retain ownership while other sources restore", RestoreFailure);
         tests.Add("music source mute respects external unmute at release", ExternalChange);
         tests.Add("music source focus restore is independent of background feedback opt out", Focus);
+        tests.Add("music source mute includes authoritative persistent BGM outside shared hierarchy", PersistentSource);
     }
     private static void Check(bool value){if(!value)throw new Exception("music source mute mismatch");}
     private sealed class Source
@@ -30,6 +31,17 @@ internal static class MusicMuteTests
         Check(scope.Apply(new[]{a,b,sfx}) && a.Muted && b.Muted && !sfx.Muted && scope.ActiveCount==2);
         Check(scope.End() && !a.Muted && b.Muted && !sfx.Muted && sfx.Writes==0 && scope.ActiveCount==0);
         int writes=a.Writes;Check(scope.End() && a.Writes==writes);
+    }
+    private static void PersistentSource()
+    {
+        var shared=new Source();var persistent=new Source{Music=false};var sfx=new Source{Music=false};var scope=Scope();
+        Check(scope.Apply(new[]{shared,sfx},new[]{persistent,shared}) && persistent.Muted && shared.Muted && !sfx.Muted);
+        Check(scope.ActiveCount==2 && persistent.Writes==1 && shared.Writes==1 && sfx.Writes==0);
+        Check(scope.Apply(new[]{shared,sfx},new Source[0]) && !persistent.Muted && shared.Muted);
+        Check(scope.End() && !shared.Muted && !sfx.Muted && scope.ActiveCount==0);
+        Check(scope.Apply(new[]{sfx},new[]{persistent}));
+        Check(scope.SetFocused(false) && !persistent.Muted && !sfx.Muted);
+        Check(scope.Apply(new[]{sfx},new[]{persistent}) && !persistent.Muted);
     }
     private static void SourcesChange()
     {

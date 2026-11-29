@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.6.4-alpha — 2026-11-29 · persistent BGM binding / audio investigation
+
+- Investigate reported automatic four-star silence while F6 preview remains audible. Saved0.6.3 log has8 accepted four-star playback requests and8 BGM source counts of0; no claim that API acceptance proves audible output.
+- Correct a confirmed binding omission: CampaignAudioManager creates independent PersistentMusic objects outside m_sharedSource. Read the native s_allmusic registry and pure GetAudioSource getter alongside shared Music-group candidates, without scene search or new Hooks.
+- Extend existing temporary-mute ownership to explicitly identified BGM sources; preserve SFX, previous mute states, disappearance/focus restoration and failed-restore retry. No mixer parameter or saved volume writes.
+- Add read-only start/100ms source/listener/SFX state and stop-request timing diagnostics to distinguish automatic playback from preview. Preserve all clips, gain, pause/negative priority, personal/shared rules and controls.
+- New persistent-source regression RED→GREEN; core145/145, config20/20, actual API/data12/12, targetbuild0warnings/errors. Main automatic-silence cause and native audible result remain pending.
+
 ## 0.6.3-alpha — 2026-11-27 · personal actions / shared team alerts
 
 - Adopt the user's revised scope: routine delivery/out-of-order/Combo/throw/catch remain personal; stars, actual rejection, expiry and supported co-op danger alerts are shared by the local team. Only the configured bound output receives them; no device broadcast or guessed delivery author.

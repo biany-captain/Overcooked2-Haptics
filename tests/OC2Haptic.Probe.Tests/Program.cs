@@ -18,6 +18,7 @@ internal static class Program
             { "candidate client hazard signatures and cooking state data exist", HazardSignatures },
             { "actual music and SFX mixer controls have separate names", MusicControls },
             { "actual game audio sources use known shared parent and music group", MusicSourceBindings },
+            { "campaign BGM has a separate native persistent registry and pure audio getter", PersistentMusicBindings },
             { "personal attribution probe has actual chef item and delivery station fields", PersonalAttributionSignatures },
             { "actual local placement sends the typed chef and station request", PersonalPlacementSignature },
             { "failed kitchen observation never reads unsent stale Unity station or success fields", FailedKitchenObservation }
@@ -53,6 +54,18 @@ internal static class Program
         var method=type.GetMethod("AddSource",flags,null,new[]{group,typeof(int)},null);
         byte[] body=method.GetMethodBody().GetILAsByteArray();
         Check(body.Length>=6 && body[1]==0x7b && method.Module.ResolveField(BitConverter.ToInt32(body,2)).Name=="m_sharedSource");
+    }
+    private static void PersistentMusicBindings()
+    {
+        var flags=BindingFlags.Instance|BindingFlags.Static|BindingFlags.Public|BindingFlags.NonPublic;
+        var type=typeof(PersistentMusic);
+        Check(type.GetField("s_allmusic",flags).FieldType==typeof(PersistentMusic[]));
+        Check(typeof(CampaignAudioManager).GetField("m_musicObject",flags).FieldType==type);
+        var getter=type.GetMethod("GetAudioSource",flags);
+        Check(getter.ReturnType.FullName=="UnityEngine.AudioSource");
+        var body=getter.GetMethodBody().GetILAsByteArray();
+        Check(body.Length==7 && body[0]==0x02 && body[1]==0x7b && body[6]==0x2a &&
+            getter.Module.ResolveField(BitConverter.ToInt32(body,2)).Name=="m_audioSource");
     }
     private static void PersonalAttributionSignatures()
     {

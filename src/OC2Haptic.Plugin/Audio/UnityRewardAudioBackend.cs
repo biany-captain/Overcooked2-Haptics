@@ -23,6 +23,9 @@ namespace OC2Haptic.Audio
         private AudioSource source;
         private bool faulted;
         private int playingStar;
+        private double playStartedAt;
+        private float probeAt;
+        private bool probePending;
         private readonly GameMusicMute gameMusic;
         internal RewardSoundPack[] Packs {get;private set;}
         internal UnityRewardAudioBackend(Action<string> log,Func<bool> manualPreview,Func<string> selectedPack,Func<string> thirdPath,Func<string> fourthPath)
@@ -89,8 +92,10 @@ namespace OC2Haptic.Audio
                 }
                 source.outputAudioMixerGroup=group;source.ignoreListenerPause=manualPreview();
                 Stop();source.PlayOneShot(pack.Clips[star-1],RewardOutput.SafeVolume(volume));playingStar=star;
+                playStartedAt=Time.realtimeSinceStartup*1000d;probeAt=Time.realtimeSinceStartup+.1f;probePending=true;
                 if(star==4)gameMusic.Begin(manager,group);
                 log("Reward audio | pack="+id+" star="+star+" durationMs="+pack.Durations[star-1]+" volume="+volume+" manual="+manualPreview()+" accepted=True");
+                LogState("start");
                 return true;
             }
             catch(Exception error){faulted=true;Stop();log("Reward audio disabled; haptics continue: "+error);return false;}
@@ -98,9 +103,27 @@ namespace OC2Haptic.Audio
         private void RequireMainThread()
         {if(Thread.CurrentThread.ManagedThreadId!=mainThread)throw new InvalidOperationException("Reward audio requires Unity main thread.");}
         internal void TickMusic()
-        {if(playingStar==4 && source!=null && source.isPlaying)gameMusic.Tick();else gameMusic.Idle();}
+        {
+            if(probePending && Time.realtimeSinceStartup>=probeAt){probePending=false;LogState("check100ms");}
+            if(playingStar==4 && source!=null && source.isPlaying)gameMusic.Tick();else gameMusic.Idle();
+        }
+        private void LogState(string phase)
+        {
+            if(source==null)return;
+            var group=source.outputAudioMixerGroup;float sfxDb=0;
+            bool hasSfx=group!=null && group.audioMixer!=null && group.audioMixer.GetFloat("SFXVolume",out sfxDb);
+            log("Reward audio state | phase="+phase+" star="+playingStar+" elapsedMs="+(Time.realtimeSinceStartup*1000d-playStartedAt)+
+                " playing="+source.isPlaying+" muted="+source.mute+" enabled="+source.enabled+" sourceVolume="+source.volume+
+                " listenerPaused="+AudioListener.pause+" listenerVolume="+AudioListener.volume+" sfxDb="+(hasSfx?sfxDb.ToString():"unavailable"));
+        }
         internal void SetMusicFocus(bool focused){gameMusic.SetFocused(focused);}
-        public void Stop(){if(source!=null)source.Stop();playingStar=0;gameMusic.End();}
+        public void Stop()
+        {
+            int previous=playingStar;bool wasPlaying=source!=null && source.isPlaying;
+            double elapsed=Time.realtimeSinceStartup*1000d-playStartedAt;
+            probePending=false;if(source!=null)source.Stop();playingStar=0;gameMusic.End();
+            if(previous!=0)log("Reward audio stop-request | star="+previous+" elapsedMs="+elapsed+" wasPlaying="+wasPlaying);
+        }
         private static void DestroyClips(PreparedPack pack)
         {foreach(var clip in pack.Clips)if(clip!=null)UnityEngine.Object.Destroy(clip);Array.Clear(pack.Clips,0,4);Array.Clear(pack.Durations,0,4);}
         public void Dispose(){Stop();foreach(var pack in prepared.Values)DestroyClips(pack);if(audioObject!=null)UnityEngine.Object.Destroy(audioObject);}

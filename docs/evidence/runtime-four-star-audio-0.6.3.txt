@@ -1,0 +1,13 @@
+2026-11-29 four-star automatic-audio investigation, native0.6.3 log.
+User: automatic four-star seems silent, F6 four-star preview audible; third-star seems audible, four-star rumble and BGM mute not observed.
+Own-plugin log:8 trusted four-star selections,8 accepted TeamFeedback outputs,8 accepted custom-v17 audio calls at volume1/duration10667ms; all8 BGM source-mute records count0. No own-plugin warning/error or audio-fault line found. Preload succeeded for custom third/fourth and legacy fourth tracks.
+Own final counts include StarMilestone3=12 scheduled,StarMilestone4=8 scheduled,DeliveryFailure=18 scheduled,OrderExpired=1 scheduled,BurnWarning=251 scheduled. These are software scheduling observations, NOT physical/audio acceptance.
+Installed fourth PCM is10.666667s; first100ms RMS0.13181/peak0.35950, total peak0.38943. Source is not a silent intro. Original assets unchanged.
+Some four-star windows contain later warnings or a pause/round-stop record; existing logs lack exact source state and stop timing. No inference that all8 were interrupted or that all8 were heard.
+Actual game IL: CampaignAudioManager.SetMusic_Internal instantiates its PersistentMusic prefab, reads GetAudioSource and calls Play. PersistentMusic.Awake registers itself in static s_allmusic; OnDestroy removes it; GetAudioSource only reads m_audioSource. Old m_sharedSource-only discovery omits these independent objects.
+Full logs/IL/analysis remain ignored locally; excerpt below is only own-plugin output, no other MOD/network/player details.
+
+[Info   :OC2 Haptic] Game BGM source mute active | count=0; volume parameters/SFX unchanged.
+[Info   :OC2 Haptic] Reward audio | pack=custom-v17 star=4 durationMs=10667 volume=1 manual=False accepted=True
+[Info   :OC2 Haptic] Reward timeline | star=4 startMs=5290703.5057 motorWindowMs=630 mode=HapticsAndAudio plannedAudioEndMs=5301370.5057
+[Info   :OC2 Haptic] Event probe | type=StarMilestone4 observed=1 scheduled=1 | player=0 gamePad=0 keyboard=False team=0 localTeam=0 entity=21 source=TeamFeedback:verified-score | XInput=0 allowed=True accepted=True reason=

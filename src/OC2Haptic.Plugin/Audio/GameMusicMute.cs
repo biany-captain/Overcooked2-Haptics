@@ -7,17 +7,19 @@ using UnityEngine.Audio;
 
 namespace OC2Haptic.Audio
 {
-    // Current AudioManager.AddSource creates children under m_sharedSource and sets
-    // their mixer group. Only those Music sources are muted; volume options stay untouched.
+    // AddSource uses m_sharedSource, but CampaignAudioManager instantiates separate
+    // PersistentMusic objects. Read the native registry as well; never scan the scene.
     internal sealed class GameMusicMute
     {
         private const BindingFlags Fields=BindingFlags.Instance|BindingFlags.Public|BindingFlags.NonPublic;
         private readonly FieldInfo rootField=typeof(AudioManager).GetField("m_sharedSource",Fields);
         private readonly FieldInfo groupField=typeof(AudioManager).GetField("m_musAudioGroup",Fields);
         private readonly FieldInfo mixerField=typeof(AudioManager).GetField("m_audioMixer",Fields);
+        private readonly FieldInfo persistentField=typeof(PersistentMusic).GetField("s_allmusic",Fields|BindingFlags.Static);
         private readonly Action<string> log;
         private readonly TemporaryMusicMute<AudioSource> mute;
         private readonly List<AudioSource> sources=new List<AudioSource>();
+        private readonly List<AudioSource> persistentSources=new List<AudioSource>();
         private GameObject root;
         private AudioMixerGroup group;
         private AudioMixer mixer;
@@ -40,7 +42,8 @@ namespace OC2Haptic.Audio
                 mixer=manager==null || mixerField==null?null:mixerField.GetValue(manager) as AudioMixer;
                 if(group!=null && group==sfxGroup){Fail("music and SFX groups are not distinct");return;}
                 requested=true;Tick();
-                if(!failed)log("Game BGM source mute active | count="+mute.ActiveCount+"; volume parameters/SFX unchanged.");
+                if(!failed)log("Game BGM source mute result | count="+mute.ActiveCount+" sharedCandidates="+sources.Count+
+                    " persistentCandidates="+persistentSources.Count+"; volume parameters/SFX unchanged.");
             }
             catch(Exception error){Fail(error.Message);}
         }
@@ -54,7 +57,11 @@ namespace OC2Haptic.Audio
                 {Fail("game audio source bindings unavailable");return;}
                 if(sfx<=-80){Restore(false);return;}
                 sources.Clear();root.GetComponentsInChildren<AudioSource>(true,sources);
-                if(!mute.Apply(sources))Fail(mute.LastError);else restoreWarning=false;
+                persistentSources.Clear();
+                var music=persistentField==null?null:persistentField.GetValue(null) as PersistentMusic[];
+                if(music!=null)foreach(var instance in music)
+                    if(instance!=null){var source=instance.GetAudioSource();if(source!=null)persistentSources.Add(source);}
+                if(!mute.Apply(sources,persistentSources))Fail(mute.LastError);else restoreWarning=false;
             }
             catch(Exception error){Fail(error.Message);}
         }
