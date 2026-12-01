@@ -4,13 +4,14 @@ namespace OC2Haptic.Core
     public enum GameEventType { ThrowSuccess, CatchSuccess, DeliverySuccess, DeliveryFailure, OrderExpired,
         DeliveryOrdered, DeliveryOutOfOrder, DeliveryUnclassified, ComboLevel2, ComboLevel3, ComboLevel4,
         StarMilestone1, StarMilestone2, StarMilestone3, StarMilestone4,
-        BurnWarning, FoodBurned, FireStart, FireReminder, TestPulse }
+        BurnWarning, FoodBurned, FireStart, FireReminder, TestPulse, OrderWarning }
     public static class GameEventTypes
     {
         public static bool IsStar(GameEventType type) { return type >= GameEventType.StarMilestone1 && type <= GameEventType.StarMilestone4; }
         public static int StarLevel(GameEventType type) { return IsStar(type) ? (int)type - (int)GameEventType.StarMilestone1 + 1 : 0; }
         public static bool IsCombo(GameEventType type) { return type >= GameEventType.ComboLevel2 && type <= GameEventType.ComboLevel4; }
         public static bool IsHazard(GameEventType type) { return type>=GameEventType.BurnWarning && type<=GameEventType.FireReminder; }
+        public static bool UsesWarningSwitch(GameEventType type) { return IsHazard(type) || type==GameEventType.OrderWarning; }
     }
     public enum EventScope { LocalPlayer, LocalTeam, AllLocal, Unknown }
 
@@ -86,7 +87,7 @@ namespace OC2Haptic.Core
             if (personal) return gameEvent.Scope == EventScope.LocalPlayer;
             bool teamResult = gameEvent.EventType == GameEventType.DeliverySuccess ||
                 gameEvent.EventType == GameEventType.DeliveryFailure || gameEvent.EventType == GameEventType.OrderExpired ||
-                (gameEvent.EventType >= GameEventType.DeliveryOrdered && gameEvent.EventType <= GameEventType.StarMilestone4) || GameEventTypes.IsHazard(gameEvent.EventType);
+                (gameEvent.EventType >= GameEventType.DeliveryOrdered && gameEvent.EventType <= GameEventType.StarMilestone4) || GameEventTypes.UsesWarningSwitch(gameEvent.EventType);
             if (!teamResult || (gameEvent.Scope != EventScope.LocalTeam && gameEvent.Scope != EventScope.LocalPlayer) || !gameEvent.TeamIdentity.HasValue ||
                 !gameEvent.LocalTeamIdentity.HasValue || gameEvent.TeamIdentity.Value < 0 || gameEvent.TeamIdentity.Value > 1 ||
                 gameEvent.TeamIdentity != gameEvent.LocalTeamIdentity) return false;

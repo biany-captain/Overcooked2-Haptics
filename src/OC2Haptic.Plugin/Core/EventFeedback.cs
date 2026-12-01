@@ -15,6 +15,8 @@ namespace OC2Haptic.Core
         private static readonly EventFeedback LegacySuccess=new EventFeedback(new HapticPattern(
             new HapticSegment(0,.20f,70),new HapticSegment(0,0,80),new HapticSegment(0,.24f,70)),30,120,FeedbackCategory.Positive);
         private static readonly EventFeedback Test=new EventFeedback(new HapticPattern(new HapticSegment(.22f,.28f,80)),10,120,FeedbackCategory.Positive);
+        private static readonly EventFeedback OrderWarning=new EventFeedback(new HapticPattern(
+            new HapticSegment(0,.35f,80),new HapticSegment(0,0,80),new HapticSegment(0,.35f,80)),25,2000,FeedbackCategory.Neutral);
         private static readonly EventFeedback[] Stars = {
             new EventFeedback(HapticPattern.Celebration(new HapticSegment(0,.32f,55)),86,0,FeedbackCategory.Positive),
             new EventFeedback(HapticPattern.Celebration(new HapticSegment(0,.33f,45),new HapticSegment(0,0,55),new HapticSegment(0,.40f,45)),86,0,FeedbackCategory.Positive),
@@ -30,6 +32,7 @@ namespace OC2Haptic.Core
             if(type==GameEventType.DeliveryUnclassified)type=GameEventType.DeliveryOrdered;
             if(type==GameEventType.DeliverySuccess)return LegacySuccess;
             if(type==GameEventType.TestPulse)return Test;
+            if(type==GameEventType.OrderWarning)return OrderWarning;
             EventFeedback value;if(Profiles.TryGetValue(type,out value))return value;
             throw new ArgumentOutOfRangeException("type");
         }

@@ -34,6 +34,7 @@ namespace OC2Haptic.Core
             if(string.IsNullOrEmpty(key) || double.IsNaN(now) || double.IsInfinity(now) || now<0)return Drop("invalid event key/time");
             bool physical=index>=0 && index<4,star=GameEventTypes.IsStar(type);
             EventFeedback feedback=EventFeedback.For(type);
+            if(!manual && type==GameEventType.OrderWarning && !hazardHapticsEnabled)return Drop("order warning motors disabled");
             bool hazardMotorsDisabled=!manual && GameEventTypes.IsHazard(type) && !hazardHapticsEnabled;
             if(!manual)
             {
@@ -130,7 +131,7 @@ namespace OC2Haptic.Core
             {
                 State state=states[index];Accrue(state,now);
                 if(state.Active!=null && ((stopStars && GameEventTypes.IsStar(state.Active.Type)) ||
-                    (stopHazards && GameEventTypes.IsHazard(state.Active.Type))))
+                    (stopHazards && GameEventTypes.UsesWarningSwitch(state.Active.Type))))
                 {engine.Cancel(index);state.Active=null;}
             }
             if(starAudioEnabled && !starAudio)rewards.Interrupt();
