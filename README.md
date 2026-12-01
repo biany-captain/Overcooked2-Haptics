@@ -1,8 +1,10 @@
-# OC2 Haptic — 0.6.4-alpha · 四星BGM识别与音频排查
+# OC2 Haptic — 0.6.5-alpha · 五秒订单临期提醒
 
 Windows《胡闹厨房2》XInput触觉增强MOD。在原项目上增量开发，保留Combo A、长低频负反馈、危险协调器、F6/F10和已验收的精简控制。
 
-**当前状态（2026-11-29）：用户报告实际四星无声、F6试音有声。0.6.3日志确认8次播放调用，但BGM静音全部匹配0个音源。0.6.4修正独立PersistentMusic漏识别，并补充播放/监听器/SFX及停止时序日志；候选已安装，核心145/配置20/接口12项检查和目标编译通过，真实无声原因仍需新实测确认。** 日常上菜/传菜/Combo个人反馈、星级/拒单/超时/危险本队共享的范围保留。见[四星排查](docs/investigation-four-star-audio.md)、[报告](docs/test-report.md)和[范围设计](docs/design-team-stars.md)。
+**当前候选（2026-12-01）：0.6.5加入用户确认的五秒订单临期提醒；核心156/配置21/实际接口13项检查及目标编译通过，Hook与手柄触感仍待实测。** 读取原生HUD计时，每单跨过5秒仅提醒一次，多订单至少间隔2秒，不排队补播、不加音效、不打断星级音乐。沿用原Hazards开关及个人强度，菜单显示“危险／订单预警震动”，增加独立试震。见[预警设计](docs/design-order-warning-draft.md)、[报告](docs/test-report.md)、[本轮测试](docs/batch-test-0.6.5.md)。
+
+用户报告的实际四星无声仍未解决验收，F6四星试音有声。保留0.6.4的独立PersistentMusic识别与播放诊断；用户已将该实测延后，本轮不改音乐、音量或原有归属规则。见[四星排查](docs/investigation-four-star-audio.md)和[范围设计](docs/design-team-stars.md)。
 
 [仓库](https://github.com/biany-captain/Overcooked2-Haptics) · [v1.7需求](docs/requirements-star-feedback-v1.7.md) · [已确认增量方案](docs/design-star-feedback-v1.7.md) · [审计](docs/audit-star-feedback-v1.7.md) · [报告](docs/test-report.md) · [测试清单](docs/batch-test-v1.7.md) · [路线图](docs/roadmap.md)
 
@@ -37,7 +39,7 @@ Windows《胡闹厨房2》XInput触觉增强MOD。在原项目上增量开发，
 F6打开中文菜单，不自动暂停，只临时屏蔽绑定厨师。关菜单恢复操作；关卡仍运行，可先手动暂停。F10任一全局通道开启时全关，两路都关时全开，保留功能偏好。暂停/失焦/切关/断连/卸载停止自身输出，无旧事件补播。
 
 - 两个总控：震动＋总强度、音效＋相对音量，滑杆0–100%；默认相对100%，跟随游戏主音量/SFX，保留个人值。本轮按用户选择不采用文档65%。
-- 三个功能开关继续保留：星级震动、星级音效、危险预警震动。个人动作须确认本人，本队提醒须确认接收队伍。危险开关控制危险马达，关闭时仍可停止庆祝音乐；开组不会启用默认关闭的FoodBurned。两项星级通道都关闭时普通个人上菜/Combo继续；只开星级声音时一二星无可用星级输出，也回到普通个人仲裁。
+- 三个功能开关继续保留：星级震动、星级音效、危险／订单预警震动。个人动作须确认本人，本队提醒须确认接收队伍。预警组控制危险及5秒临期马达；真正危险在关闭时仍可停止庆祝音乐，临期永不干预音乐。开组不会启用默认关闭的FoodBurned。两项星级通道都关闭时普通个人上菜/Combo继续；只开星级声音时一二星无可用星级输出，也回到普通个人仲裁。
 - 「设置」保留各事件试震；「星级测试」一二星只试震，三四星保留试音/试震/同时测试及四星音效下拉。手动测试绕过功能/事件开关，但服从全局总控、预算与冷却。
 - `General`：HapticsEnabled、AudioEnabled、MasterIntensity；`Stars`：HapticsEnabled、AudioEnabled和细项Star1Enabled～Star4Enabled；`Hazards.HapticsEnabled`；`Combo.Enabled`固定方案A。
 - `StarFeedback.Star3AudioFile`、`Star4AudioFile`为独立自定义PCM WAV路径，默认相对插件audio目录，也可用绝对路径。修改路径后重启。`Star4Selection=custom-v17`用cool，或选择旧pack ID。旧SoundPackId记录保留，已不决定三星/四星选择。
@@ -61,6 +63,6 @@ F6打开中文菜单，不自动暂停，只临时屏蔽绑定厨师。关菜单
 
 v1.6 JSON生成非星级默认；v1.7 JSON保留原文并逐段测试星级默认，运行仍使用BepInEx cfg，不新增JSON解析库。源码不分发游戏DLL、个人cfg、缓存或ZIP。退出后恢复冷备份DLL/cfg可回退；其他MOD/存档不变。
 
-2026-12-01已核对[实施状态](docs/implementation-status.md)，四星实测按用户安排延后；订单临期提醒为下一开发项，参数待确认。打包工具已补[分发过滤](docs/distribution-policy.md)，不改变已安装0.6.4的游戏逻辑。
+2026-12-01已核对[实施状态](docs/implementation-status.md)，本轮订单临期已编码但未实机验收。客机接住、菜单绑定、真实本地多手柄及SDL原生接入仍单列；不重新加入已删的倍率或可选动作。打包工具已补[分发过滤](docs/distribution-policy.md)，隔离实际ZIP回归11/11。
 
 旧三套音频的GPL/SoundFont记录见[旧来源](assets/audio/SOURCES.md)。新simple/cool由用户提供并允许公开，用户说明仅非商用，来源链接与完整许可待后补；见[单独声明](assets/audio/user-v1.7/SOURCES.md)，不自动套用旧GPL或宣称CC0/商业使用授权。代码许可证仍待负责人选择。PR保持草稿，未合并main。

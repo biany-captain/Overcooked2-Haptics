@@ -12,10 +12,10 @@ namespace OC2Haptic.UI
         private static readonly GameEventType[] Types = { GameEventType.ThrowSuccess, GameEventType.CatchSuccess,
             GameEventType.DeliveryOrdered,GameEventType.DeliveryOutOfOrder,GameEventType.DeliveryUnclassified,
             GameEventType.DeliveryFailure,GameEventType.OrderExpired,GameEventType.ComboLevel2,GameEventType.ComboLevel3,GameEventType.ComboLevel4,
-            GameEventType.BurnWarning,GameEventType.FoodBurned,GameEventType.FireStart,GameEventType.FireReminder };
+            GameEventType.BurnWarning,GameEventType.FoodBurned,GameEventType.FireStart,GameEventType.FireReminder,GameEventType.OrderWarning };
         private static readonly string[] Names = { "投掷 · 自动默认关", "接住 · 自动默认关", "成功上菜 · 短震", "乱序成功 · 轻双段", "成功 · 安全降级",
             "真正拒单 · 长拖尾", "订单超时 · 两重击", "Combo ×2 升级", "Combo ×3 升级", "Combo ×4 升级",
-            "烧焦预警 · 候选", "食物烧焦 · 自动默认关", "起火 · 候选", "持续火警 · 候选" };
+            "烧焦预警 · 候选", "食物烧焦 · 自动默认关", "起火 · 候选", "持续火警 · 候选", "订单临期 · 5秒双短震" };
         private static readonly GameEventType[] StarTypes={GameEventType.StarMilestone1,GameEventType.StarMilestone2,GameEventType.StarMilestone3,GameEventType.StarMilestone4};
         private static readonly string[] StarNames={"一星","二星","三星","四星"};
         private const int FeatureRows=3;
@@ -234,7 +234,7 @@ namespace OC2Haptic.UI
         {
             DrawFeatureSwitch(0,width,row,"星级庆祝 · 震动",settings.StarHapticsEnabled);
             DrawFeatureSwitch(row,width,row,"星级庆祝 · 音效",settings.StarAudioEnabled);
-            DrawFeatureSwitch(2*row,width,row,"危险预警 · 震动",settings.HazardHapticsEnabled);
+            DrawFeatureSwitch(2*row,width,row,"危险／订单预警震动",settings.HazardHapticsEnabled);
             for(int i=0;i<Types.Length;i++)
             {
                 float y=(i+FeatureRows)*row;

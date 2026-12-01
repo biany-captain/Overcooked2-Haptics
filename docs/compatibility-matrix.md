@@ -13,6 +13,7 @@ Version note: 0.1 baseline and all four 0.2 added events have user/runtime evide
 | Multiple local controllers / mixed input | Deferred by user | Unverified | Unverified |
 | Joined online client, one local controller/chef |0.6.4 persistent-BGM/audio diagnostic candidate;145 core/20 cfg/12 API |0.6.3 recorded8 accepted four-star audio calls but BGM counts0;0.6.4 native binding pending |0.6.2 own/peer routine behavior confirmed. User reports0.6.3 F6 fourth audible but actual fourth silent; no new audio acceptance |
 | Online host / multiple local outputs | Deferred | Unverified | Unverified |
+|0.6.5 native HUD five-second order warning |156 core/21cfg/13actualAPI and target compile |Guarded team/init, timer and removal postfixes; native pending |Candidate80/80gap/80 high-channel; known bound local team only, unverified |
 | Epic / Proton / other devices | Outside first test scope | Unverified | Unverified |
 
 Existing loader-version warnings alone do not establish broken compatibility. This plugin does not upgrade or replace existing dependencies.

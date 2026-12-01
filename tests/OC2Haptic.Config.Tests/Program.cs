@@ -190,7 +190,19 @@ internal static class Program
             star17Saved.VolumeFor(GameEventType.StarMilestone1)==0 && star17Saved.VolumeFor(GameEventType.StarMilestone4)==.37f;
         if(!levelModes){failed++;Console.WriteLine("FAIL v17 per-level channel policy independent audio paths and volume persist");}
         else Console.WriteLine("PASS v17 per-level channel policy independent audio paths and volume persist");
-        Console.WriteLine("RESULT " + (content.Length+16 - failed) + "/" + (content.Length+16) + " config migration passed");
+        string warningPath=Path.Combine(root,"order-warning-preserve.cfg");
+        File.WriteAllText(warningPath,"[General]\nMasterIntensity = 0.42\n[Hazards]\nHapticsEnabled = false\n[StarFeedback]\nStar4Selection = kitchen_rock\nSoundVolume = 0.37\n");
+        var warning=new HapticConfig(new ConfigFile(warningPath,false));
+        bool warningCorrect=!warning.IsEventEnabled(GameEventType.OrderWarning) && !warning.ShouldDispatch(GameEventType.OrderWarning) &&
+            warning.ShouldDispatch(GameEventType.FireStart) && warning.PatternFor(GameEventType.OrderWarning).TotalDurationMs==240 &&
+            warning.Intensity==.42f && warning.SoundVolume.Value==.37f && warning.Star4Selection.Value=="kitchen_rock";
+        warning.HazardHapticsEnabled.Value=true;
+        var warningSaved=new HapticConfig(new ConfigFile(warningPath,false));
+        warningCorrect=warningCorrect && warningSaved.IsEventEnabled(GameEventType.OrderWarning) && warningSaved.ShouldDispatch(GameEventType.OrderWarning) &&
+            warningSaved.HazardHapticsEnabled.Value && warningSaved.Star4Selection.Value=="kitchen_rock";
+        if(!warningCorrect){failed++;Console.WriteLine("FAIL order warning shares existing persisted hazard switch without muting fire music priority");}
+        else Console.WriteLine("PASS order warning shares existing persisted hazard switch without muting fire music priority");
+        Console.WriteLine("RESULT " + (content.Length+17 - failed) + "/" + (content.Length+17) + " config migration passed");
         return failed == 0 ? 0 : 1;
     }
     private static bool HasSetting(string path,string section,string key)

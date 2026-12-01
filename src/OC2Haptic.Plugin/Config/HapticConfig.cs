@@ -57,7 +57,7 @@ namespace OC2Haptic.Config
                 "Automatic star audio, also subject to the audio master. Explicit previews remain available."));
             config.Remove(starsEnabled.Definition);
             HazardHapticsEnabled=Output(config.Bind("Hazards","HapticsEnabled",true,
-                "Automatic burn-warning, burned and fire haptics as a group. Individual Events switches still apply; excludes rejected/expired orders. Explicit previews remain available."));
+                "Automatic burn-warning, burned, fire and five-second order-warning haptics as a group. Individual Events switches still apply; excludes rejected/expired orders. Explicit previews remain available. Order warnings never interrupt music."));
             config.Remove(config.Bind("Combo","TriggerMode",ComboTriggerMode.OnLevelUp,"Retired selector; v1.6 requires upgrade-only mode A.").Definition);
             TeamDeliveryFallback=Output(config.Bind("Routing","AllowTeamDeliveryFallback",false,
                 "Legacy preference retained; routine delivery/Combo remain personal. Stars, rejection and expiry are explicitly team-shared."));
@@ -183,7 +183,7 @@ namespace OC2Haptic.Config
         internal bool IsEventEnabled(GameEventType type)
         {
             if(GameEventTypes.IsStar(type))return EventSwitches[type].Value && StarModeFor(type)!=StarFeedbackMode.Disabled;
-            if(GameEventTypes.IsHazard(type) && !HazardHapticsEnabled.Value)return false;
+            if(GameEventTypes.UsesWarningSwitch(type) && !HazardHapticsEnabled.Value)return false;
             ConfigEntry<bool> entry;return EventSwitches.TryGetValue(type,out entry) && entry.Value;
         }
         internal bool ShouldDispatch(GameEventType type)

@@ -22,3 +22,11 @@ ClientTeamMonitor.Initialise提供明确TeamID及订单控制器；RecipeFlowGUI
 - 订单完成/取消/超时、关卡改变后取消对应待播/在播预警；未知映射、缺字段、不可靠时间静默，不按输入意图推断。
 - 只增加本次选定的临期事件/试震，沿用现有总强度/总控/既定音乐规则，不借机添加拾取、切菜或多手柄功能。
 - 先做核心跨阈值/去重/多单限频/移除/暂停测试，再做实际元数据/目标编译；新Hook和触感仍须另列实测。
+
+## 0.6.5实现说明
+
+追加OrderWarning事件，不改变既有枚举值。Neutral类别优先级25/冷却2000ms，沿用普通预算；不借用Negative/Emergency，故不会停止音乐，星级或危险占用马达时丢弃。手动预览绕过功能组但服从总控和协调器。
+
+注册ClientTeamMonitor.Initialise提供的GUI/订单控制器/TeamID；RecipeFlowGUI.UpdateTimers后最多每200ms读取一次原生活动widget。RemoveElement前只读GetData取原数据，后确认数据已移出活动列表再撤销。三条Hook只针对已检查MVID，安装失败清理自身Hook。字段读取/回调异常仅停订单预警，保留其他输出。
+
+订单身份采用GUI来源＋本地递增m_order，tracker再分配仅插件内部实体标识。Suspend使已排队标识失效，仍保留已消费状态；真正round/GUI替换重建基线，初次score epoch不抹掉有效注册。首遇已低于5秒不补播，timer回升不重置已提醒状态。

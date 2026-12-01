@@ -22,6 +22,7 @@ internal static class Program
             { "personal attribution probe has actual chef item and delivery station fields", PersonalAttributionSignatures },
             { "actual local placement sends the typed chef and station request", PersonalPlacementSignature },
             { "failed kitchen observation never reads unsent stale Unity station or success fields", FailedKitchenObservation }
+            ,{ "order warning reads registered team HUD lifetime without independent timer", OrderWarningSignatures }
         };
         int failed = 0;
         foreach (var test in tests)
@@ -43,6 +44,23 @@ internal static class Program
             byte[] body=getter.GetMethodBody().GetILAsByteArray();
             Check(body.Length==6 && body[0]==0x72 && body[5]==0x2a && getter.Module.ResolveString(BitConverter.ToInt32(body,1))==name);
         }
+    }
+    private static void OrderWarningSignatures()
+    {
+        var flags=BindingFlags.Instance|BindingFlags.Public|BindingFlags.NonPublic;
+        var monitor=typeof(ClientTeamMonitor);
+        Check(monitor.GetMethod("Initialise",flags,null,new[]{typeof(TeamMonitor),typeof(TeamID),typeof(ClientOrderControllerBuilder)},null)!=null);
+        Check(monitor.GetProperty("OrdersController",flags).PropertyType==typeof(ClientOrderControllerBase));
+        Check(typeof(TeamMonitor).GetField("m_recipeBarUIController",flags).FieldType==typeof(RecipeFlowGUI));
+        Check(typeof(ClientOrderControllerBase).GetProperty("EnableOrderExpiration",flags).PropertyType==typeof(bool));
+        var gui=typeof(RecipeFlowGUI);var data=typeof(RecipeFlowGUI.RecipeWidgetData);
+        Check(gui.GetField("m_widgets",flags).FieldType==typeof(List<RecipeFlowGUI.RecipeWidgetData>));
+        Check(data.GetField("m_widget",flags).FieldType==typeof(RecipeWidgetUIController) && data.GetField("m_timeLimit",flags).FieldType==typeof(float));
+        Check(data.GetField("m_order",flags).FieldType==typeof(int));
+        Check(gui.GetMethod("UpdateTimers",flags,null,new[]{typeof(float)},null)!=null);
+        Check(gui.GetMethod("RemoveElement",flags,null,new[]{typeof(RecipeFlowGUI.ElementToken),typeof(WidgetAnimation)},null)!=null);
+        Check(typeof(RecipeWidgetUIController).GetMethod("GetTimePropRemaining",flags,null,Type.EmptyTypes,null).ReturnType==typeof(float));
+        Check(gui.Assembly.ManifestModule.ModuleVersionId==new Guid("114d606a-29d5-472c-8ebe-c2c20fbe3be3"));
     }
     private static void MusicSourceBindings()
     {

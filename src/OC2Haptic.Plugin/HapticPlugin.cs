@@ -15,7 +15,7 @@ using UnityEngine.SceneManagement;
 
 namespace OC2Haptic
 {
-    [BepInPlugin("dev.oc2haptic.feedback", "OC2 Haptic", "0.6.4")]
+    [BepInPlugin("dev.oc2haptic.feedback", "OC2 Haptic", "0.6.5")]
     [BepInProcess("Overcooked2.exe")]
     public sealed class HapticPlugin : BaseUnityPlugin
     {
@@ -36,6 +36,9 @@ namespace OC2Haptic
         private readonly Dictionary<int,CookingUIController.State> cookingProbeStates=new Dictionary<int,CookingUIController.State>();
         private FeedbackCoordinator coordinator;
         private bool hazardFaulted;
+        private OrderWarningHooks orderWarningHooks;
+        private OrderWarningSource orderWarnings;
+        private bool orderWarningFaulted;
         private long previewSequence;
         private ScoreSourceProbe scoreProbe;
         private bool scoreProbeFaulted;
@@ -82,11 +85,13 @@ namespace OC2Haptic
                 scoreProbeHooks = new ScoreProbeHooks(Logger);
                 personalDeliveryProbeHooks = new PersonalDeliveryProbeHooks(Logger);
                 hazardHooks = new HazardHooks(Logger);
+                orderWarnings=new OrderWarningSource(entity=>coordinator.Cancel(GameEventType.OrderWarning,entity,clock.Elapsed.TotalMilliseconds),CanWarnTeam);
+                orderWarningHooks=new OrderWarningHooks(Logger);
                 scoreProbe = new ScoreSourceProbe(message => Logger.LogInfo(message), () => clock.Elapsed.TotalMilliseconds);
                 menu = new HapticMenu(this, settings, engine, message => Logger.LogInfo(message),PreviewEvent,StopOutput,rewardAudio.Packs);
                 settings.WatchOutputChanges(OnOutputSettingsChanged);
                 ready = true;
-                Logger.LogInfo("OC2Haptic initialized | 0.6.4-alpha persistent BGM binding and audio diagnostics | x86/net35 | F6 / F10");
+                Logger.LogInfo("OC2Haptic initialized | 0.6.5-alpha five-second order warning; persistent BGM/audio diagnostics retained | x86/net35 | F6 / F10");
                 Logger.LogInfo("Explicit binding required: Devices.XInputIndex and Devices.LocalGamePadSlot default to -1. No slot is guessed.");
             }
             catch (Exception error) { Logger.LogError("OC2 Haptic disabled during initialization: " + error); }
@@ -100,6 +105,7 @@ namespace OC2Haptic
             scoreProbeFaulted = false;
             personalDeliveryFaulted=false;
             hazardFaulted=false;hazards.Reset();cookingProbeStates.Clear();
+            orderWarningFaulted=false;orderWarnings.Clear();
             scoreProbe.Reset("plugin enabled");
             SuspendRewardState();
             currentFlow = null; flowOwner = null; nextFlowLookupMs = 0;
@@ -111,6 +117,7 @@ namespace OC2Haptic
             InstallAdapter("Score capture", scoreProbeHooks.Install);
             InstallAdapter("Personal delivery diagnostics",personalDeliveryProbeHooks.Install);
             InstallAdapter("Candidate hazards",hazardHooks.Install);
+            InstallAdapter("Candidate order warning",orderWarningHooks.Install);
         }
 
         private void InstallAdapter(string name, Action install)
@@ -246,7 +253,7 @@ namespace OC2Haptic
             // In the installed Unity2017 assembly GetHashCode returns Scene.m_Handle; handle itself is internal.
             bool previousRound=rewardRound.Key!=null;
             if(coordinator.ObserveRound(rewardRound,SceneManager.GetActiveScene().GetHashCode(),flow.GetInstanceID(),flow.InRound,clock.Elapsed.TotalMilliseconds))
-            {combos.Reset();stars.Reset();captures.Clear();if(previousRound){personalDeliveries.Reset();pendingFeedback.Clear();hazards.Reset();cookingProbeStates.Clear();}}
+            {combos.Reset();stars.Reset();captures.Clear();if(previousRound){personalDeliveries.Reset();pendingFeedback.Clear();hazards.Reset();cookingProbeStates.Clear();orderWarnings.Reset();}}
             var frame=scoreProbe.Before(flow,message);
             if(frame!=null){frame.RoundKey=flow.InRound?rewardRound.Key:null;captures.Push(frame);}return frame;
         }
@@ -354,6 +361,39 @@ namespace OC2Haptic
         }
         internal void StopFaultedHazards(Exception error)
         {if(hazardFaulted)return;hazardFaulted=true;hazards.Reset();cookingProbeStates.Clear();StopOutput();Logger.LogError("Hazard candidates disabled after adapter error; other events continue: "+error);}
+        internal void RegisterOrderWarningSource(RecipeFlowGUI gui,ClientOrderControllerBase controller,int team)
+        {
+            if(!ready || orderWarningFaulted)return;
+            orderWarnings.Register(gui,controller,team);
+            if(gui!=null && controller!=null && team>=0 && team<=1)
+                Logger.LogInfo("Order warning source registered | gui="+gui.GetInstanceID()+" team="+team);
+        }
+        private bool CanWarnTeam(int team)
+        {
+            double now=clock.Elapsed.TotalMilliseconds;
+            if(!settings.HapticsEnabled.Value || !settings.ShouldDispatch(GameEventType.OrderWarning) || !GameplayOutputAllowed(now))return false;
+            var target=PlayerResolver.FromTeam(GameEventType.OrderWarning,team,0,settings.LocalPadSlot.Value,now,"OrderWarning:recipient-check");
+            return EventRouter.Resolve(target,new ControllerBinding(settings.LocalPadSlot.Value,settings.XInputIndex.Value))>=0;
+        }
+        internal void ObserveOrderTimers(RecipeFlowGUI gui,IList<RecipeFlowGUI.RecipeWidgetData> widgets,float delta)
+        {
+            if(!ready || orderWarningFaulted)return;
+            double now=clock.Elapsed.TotalMilliseconds;var warning=orderWarnings.Observe(gui,widgets,delta,now);
+            if(!warning.HasValue)return;
+            var value=warning.Value;
+            var target=PlayerResolver.FromTeam(GameEventType.OrderWarning,value.Team,value.Entity,settings.LocalPadSlot.Value,now,"OrderWarning:native-HUD-five-second-crossing");
+            if(!EventRouter.IsLocalTarget(target,settings.LocalPadSlot.Value))return;
+            Logger.LogInfo("Order warning threshold | team="+value.Team+" gui="+value.Source+" order="+value.Order+
+                " remainingSeconds="+value.Remaining+" entity="+value.Entity);
+            Dispatch(target);
+        }
+        internal void RemoveOrderWarning(RecipeFlowGUI gui,int order)
+        {if(ready && !orderWarningFaulted)orderWarnings.Remove(gui,order);}
+        internal void StopFaultedOrderWarnings(Exception error)
+        {
+            if(orderWarningFaulted)return;orderWarningFaulted=true;orderWarnings.Reset();
+            Logger.LogError("Order warnings disabled after adapter error; other events continue: "+error);
+        }
         internal void StopFaultedScoreProbe(Exception error)
         {
             if (scoreProbeFaulted) return;
@@ -378,7 +418,8 @@ namespace OC2Haptic
             var binding=new ControllerBinding(settings.LocalPadSlot.Value,settings.XInputIndex.Value);
             int output = EventRouter.Resolve(gameEvent,binding);
             bool allowed = PersonalFeedbackPolicy.AllowsAutomatic(gameEvent) && settings.ShouldDispatch(gameEvent.EventType) && GameplayOutputAllowed(now) &&
-                (!GameEventTypes.IsHazard(gameEvent.EventType) || (!hazardFaulted && hazards.IsCurrent(gameEvent.EventType,gameEvent.EntityIdentity)));
+                (!GameEventTypes.IsHazard(gameEvent.EventType) || (!hazardFaulted && hazards.IsCurrent(gameEvent.EventType,gameEvent.EntityIdentity))) &&
+                (gameEvent.EventType!=GameEventType.OrderWarning || (!orderWarningFaulted && orderWarnings.IsCurrent(gameEvent.EntityIdentity)));
             EventFeedback feedback = EventFeedback.For(gameEvent.EventType);
             bool accepted = coordinator.Emit(gameEvent,binding,correlation??feedback.Key(gameEvent),settings.PatternFor(gameEvent.EventType),
                 now,settings.Intensity,settings.VolumeFor(gameEvent.EventType),allowed);
@@ -450,14 +491,14 @@ namespace OC2Haptic
             {
                 double now=clock.Elapsed.TotalMilliseconds;
                 coordinator.SetFeatureSwitches(settings.StarHapticsEnabled.Value,settings.StarAudioEnabled.Value,settings.HazardHapticsEnabled.Value,now);
-                if(sender==settings.HazardHapticsEnabled)hazards.DeferReminders(now);
+                if(sender==settings.HazardHapticsEnabled){hazards.DeferReminders(now);orderWarnings.Suspend();}
                 Logger.LogInfo("Feature switches | starHaptics="+settings.StarHapticsEnabled.Value+" starAudio="+settings.StarAudioEnabled.Value+
                     " hazardHaptics="+settings.HazardHapticsEnabled.Value);
                 return;
             }
             if(sender==settings.HapticsEnabled || sender==settings.AudioEnabled)
             {
-                pendingFeedback.Clear();coordinator.SetMode(settings.FeedbackMode,clock.Elapsed.TotalMilliseconds);hazards.DeferReminders(clock.Elapsed.TotalMilliseconds);
+                pendingFeedback.Clear();coordinator.SetMode(settings.FeedbackMode,clock.Elapsed.TotalMilliseconds);hazards.DeferReminders(clock.Elapsed.TotalMilliseconds);orderWarnings.Suspend();
                 if(!settings.AnyOutputEnabled)SuspendRewardState();
                 return;
             }
@@ -497,6 +538,7 @@ namespace OC2Haptic
             pendingFeedback.Clear();
             personalDeliveries.Reset();
             hazards.DeferReminders(clock.Elapsed.TotalMilliseconds);
+            if(orderWarnings!=null)orderWarnings.Suspend();
             if(coordinator!=null)coordinator.Stop(clock.Elapsed.TotalMilliseconds);
             else if (rewards != null) rewards.Stop();
             else if(engine!=null)engine.StopAll();
@@ -508,10 +550,11 @@ namespace OC2Haptic
             if (scoreProbe != null) scoreProbe.Reset("plugin disabled");
             SuspendRewardState();
             hazards.Reset();cookingProbeStates.Clear();
+            if(orderWarnings!=null)orderWarnings.Clear();
             CloseMenuSafely();
             if (Current == this) Current = null;
             if (subscribed) { SceneManager.activeSceneChanged -= OnSceneChanged; subscribed = false; }
-            foreach (IDisposable adapter in new IDisposable[] { hooks, catchHooks, kitchenHooks, scoreProbeHooks, personalDeliveryProbeHooks, hazardHooks })
+            foreach (IDisposable adapter in new IDisposable[] { hooks, catchHooks, kitchenHooks, scoreProbeHooks, personalDeliveryProbeHooks, hazardHooks, orderWarningHooks })
             {
                 if (adapter == null) continue;
                 try { adapter.Dispose(); }
@@ -530,7 +573,7 @@ namespace OC2Haptic
                 ()=>{Stop("focus lost");CloseMenuSafely();});
         }
         private void SuspendRewardState(){personalDeliveries.Reset();combos.Reset();stars.Suspend();captures.Clear();}
-        private void EndRewardRound(){personalDeliveries.Reset();rewardRound.End();combos.Reset();stars.Reset();captures.Clear();hazards.Reset();cookingProbeStates.Clear();if(coordinator!=null)coordinator.Reset(clock.Elapsed.TotalMilliseconds);}
+        private void EndRewardRound(){personalDeliveries.Reset();rewardRound.End();combos.Reset();stars.Reset();captures.Clear();hazards.Reset();cookingProbeStates.Clear();if(orderWarnings!=null)orderWarnings.Reset();if(coordinator!=null)coordinator.Reset(clock.Elapsed.TotalMilliseconds);}
         private bool PreviewEvent(GameEventType type,StarFeedbackMode? previewMode)
         {
             if(!ready || !settings.AnyOutputEnabled || (!focused && settings.RespectGameFocus.Value))return false;

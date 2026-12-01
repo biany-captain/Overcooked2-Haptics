@@ -96,6 +96,11 @@ FireStart = true
 # Default value: true
 FireReminder = true
 
+## One-shot native order warning at five seconds. Shared with known local team only; also obeys Hazards.HapticsEnabled. No sound or music interruption.
+# Setting type: Boolean
+# Default value: true
+OrderWarning = true
+
 [General]
 
 ## Log real event routing, classification and reward decisions.
@@ -121,7 +126,7 @@ AudioEnabled = true
 
 [Hazards]
 
-## Automatic burn-warning, burned and fire haptics as a group. Individual Events switches still apply; excludes rejected/expired orders. Explicit previews remain available.
+## Automatic burn-warning, burned, fire and five-second order-warning haptics as a group. Individual Events switches still apply; excludes rejected/expired orders. Explicit previews remain available. Order warnings never interrupt music.
 # Setting type: Boolean
 # Default value: true
 HapticsEnabled = true
@@ -236,6 +241,11 @@ FireStart = 0.81,0.1,260;0,0,90;0.69,0.06,310;0.3,0,160
 # Setting type: String
 # Default value: 0.42,0.08,160;0,0,130;0.42,0.08,180
 FireReminder = 0.42,0.08,160;0,0,130;0.42,0.08,180
+
+## Editable candidate: left,right,milliseconds;... Silent segment: 0,0,gap. Invalid patterns mute this event's haptics.
+# Setting type: String
+# Default value: 0,0.35,80;0,0,80;0,0.35,80
+OrderWarning = 0,0.35,80;0,0,80;0,0.35,80
 
 [Routing]
 
