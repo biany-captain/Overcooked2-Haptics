@@ -15,9 +15,12 @@
 *.bak
 __pycache__/
 *.pyc
-/assets/audio/*/source/audio_wav/
-/assets/audio/*/source/audio_ogg/
-/assets/audio/user-v1.7/*.mp3
+/assets/audio/**/audio_wav/
+/assets/audio/**/audio_ogg/
+/assets/audio/**/.cache/
+/assets/audio/**/cache/
+/assets/audio/**/*.mp3
+/assets/audio/**/*.ogg
 
 # Editors, local tooling and isolated checkouts
 .vs/

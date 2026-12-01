@@ -1,5 +1,6 @@
 param([string]$GameRoot = '', [switch]$SkipBuild)
 . (Join-Path $PSScriptRoot 'environment.ps1')
+. (Join-Path $PSScriptRoot 'distribution-files.ps1')
 try {
 if (!$SkipBuild) { & (Join-Path $PSScriptRoot 'build.ps1') -GameRoot $GameRoot }
 $artifactRoot = Join-Path $projectRoot 'artifacts'
@@ -11,7 +12,7 @@ $pluginDir = Join-Path $staging 'BepInEx\plugins\OC2Haptic'
 $configDir = Join-Path $staging 'config'
 New-Item -ItemType Directory -Path $pluginDir, $configDir -Force | Out-Null
 Copy-Item -LiteralPath $dll -Destination (Join-Path $pluginDir 'OC2Haptic.dll')
-Copy-Item -LiteralPath (Join-Path $projectRoot 'assets\audio') -Destination (Join-Path $pluginDir 'audio') -Recurse
+Copy-OC2DistributableTree -Source (Join-Path $projectRoot 'assets\audio') -Destination (Join-Path $pluginDir 'audio')
 Copy-Item -LiteralPath (Join-Path $projectRoot 'config\OC2Haptic.cfg.example') -Destination $configDir
 Copy-Item -LiteralPath (Join-Path $projectRoot 'config\haptic_patterns_v1.6.json') -Destination $configDir
 Copy-Item -LiteralPath (Join-Path $projectRoot 'config\star_feedback_v1.7.json') -Destination $configDir
@@ -31,7 +32,8 @@ foreach($file in @('test-report-0.4.md','test-report-0.4.1.md','design-ultra-v3.
     'test-report-0.5.1.md','requirements-star-feedback-v1.7.md','codex-star-feedback-v1.7.md','audit-star-feedback-v1.7.md','design-star-feedback-v1.7.md','batch-test-v1.7.md','review-star-feedback-v1.7.md',
     'test-report-0.6.md','investigation-online-feedback.md','test-report-0.6.1.md','design-personal-feedback.md','review-personal-feedback.md',
     'test-report-0.6.2.md','design-team-stars.md','batch-test-0.6.3.md','review-shared-team-feedback.md',
-    'test-report-0.6.3.md','investigation-four-star-audio.md','review-persistent-bgm.md','batch-test-0.6.4.md')) {
+    'test-report-0.6.3.md','investigation-four-star-audio.md','review-persistent-bgm.md','batch-test-0.6.4.md',
+    'implementation-status.md','distribution-policy.md','review-distribution.md')) {
     Copy-Item -LiteralPath (Join-Path $projectRoot ('docs\'+$file)) -Destination $docsDir
 }
 if (Test-Path -LiteralPath $evidenceDir) { Copy-Item -LiteralPath $evidenceDir -Destination (Join-Path $docsDir 'evidence') -Recurse }
@@ -43,7 +45,7 @@ New-Item -ItemType Directory -Path $sourceStage -Force | Out-Null
 $sourceFiles = @()
 foreach ($folder in @('src','tests','scripts','docs','config','assets')) {
     $sourceFiles += Get-ChildItem -LiteralPath (Join-Path $projectRoot $folder) -Recurse -File |
-        Where-Object { $_.FullName -notmatch '\\(bin|obj|__pycache__|superpowers)\\' -and $_.Name -ne 'progress.md' -and $_.Extension -notin @('.dll','.pdb','.log','.pyc') }
+        Where-Object { Test-OC2DistributablePath $_.FullName.Substring($projectRoot.Length + 1) }
 }
 foreach ($file in @('README.md','CHANGELOG.md','NuGet.Config','.gitignore','.gitattributes','OC2Haptic.sln')) {
     if (Test-Path -LiteralPath (Join-Path $projectRoot $file)) { $sourceFiles += Get-Item -LiteralPath (Join-Path $projectRoot $file) }

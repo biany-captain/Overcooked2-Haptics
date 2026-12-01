@@ -55,9 +55,12 @@ F6打开中文菜单，不自动暂停，只临时屏蔽绑定厨师。关菜单
 ./scripts/test-config.ps1
 ./scripts/test-probe.ps1
 ./scripts/build.ps1 -GameRoot 'E:\SteamLibrary\steamapps\common\Overcooked! 2'
+./scripts/test-distribution.ps1
 ./scripts/package.ps1 -SkipBuild
 ```
 
 v1.6 JSON生成非星级默认；v1.7 JSON保留原文并逐段测试星级默认，运行仍使用BepInEx cfg，不新增JSON解析库。源码不分发游戏DLL、个人cfg、缓存或ZIP。退出后恢复冷备份DLL/cfg可回退；其他MOD/存档不变。
+
+2026-12-01已核对[实施状态](docs/implementation-status.md)，四星实测按用户安排延后；订单临期提醒为下一开发项，参数待确认。打包工具已补[分发过滤](docs/distribution-policy.md)，不改变已安装0.6.4的游戏逻辑。
 
 旧三套音频的GPL/SoundFont记录见[旧来源](assets/audio/SOURCES.md)。新simple/cool由用户提供并允许公开，用户说明仅非商用，来源链接与完整许可待后补；见[单独声明](assets/audio/user-v1.7/SOURCES.md)，不自动套用旧GPL或宣称CC0/商业使用授权。代码许可证仍待负责人选择。PR保持草稿，未合并main。

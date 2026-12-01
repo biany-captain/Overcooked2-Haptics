@@ -1,5 +1,11 @@
 # Changelog
 
+## Development tools — 2026-12-01
+
+- Audit remaining requirements and distinguish missing code, deferred native acceptance, superseded designs and optional features. User selected imminent-order warnings next; timing/control decisions remain pending. Four-star native comparison is explicitly postponed.
+- Use a shared distribution filter for runtime audio and source trees; exclude compressed input copies, rendered duplicates, caches, personal config/env and build artifacts while preserving audio/MIDI/credits/reproduction sources.
+- Correct recursive audio import/cache gitignore rules. Add an isolated actual-ZIP regression: original package5/10, filtered package10/10; no game DLL/config/audio changes or extra runtime dependency.
+
 ## 0.6.4-alpha — 2026-11-29 · persistent BGM binding / audio investigation
 
 - Investigate reported automatic four-star silence while F6 preview remains audible. Saved0.6.3 log has8 accepted four-star playback requests and8 BGM source counts of0; no claim that API acceptance proves audible output.
