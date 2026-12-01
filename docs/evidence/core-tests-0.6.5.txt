@@ -136,6 +136,10 @@ PASS order warning cannot interrupt star music or star and fire motor priority
 PASS order warning merged feature cancels motors while preserving music and previews
 PASS order warning removed queued event and unknown team never reach motors
 PASS order warning suspended queue stays invalid after a fresh baseline
+PASS order warning recovery baseline never compares against blocked clock samples
+PASS order warning source suppression retires queued receipt before recovery
+PASS order warning live GUI replacement retires old source and preserves other team
+PASS order warning invalid replacement registration retires known source
 PASS personal confirmed request release score and plate produce one local result
 PASS personal recorded ownership trace without request never emits
 PASS personal remote keyboard unknown and wrong team never claim a delivery
@@ -154,4 +158,4 @@ PASS shared star receipt cannot duplicate celebration or poison next personal de
 PASS shared rare alerts allow same-team scope without sharing routine actions
 PASS personal remote star crossing is consumed instead of replayed on own delivery
 PASS personal remote combo upgrade is consumed before own same-tier delivery
-RESULT 156/156 passed
+RESULT 160/160 passed

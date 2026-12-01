@@ -5,7 +5,7 @@
 - Add the user-approved one-shot5s warning: high channel0.35×80ms,80ms gap,80ms; existing master intensity, team-shared through explicit local binding. At least2s across orders, dropped rather than queued, no audio/music interruption.
 - Read native registered team HUD time at most5Hz; no independent countdown or timer/network/score writes. Complete/cancel/expire and lifecycle changes invalidate pending/active warning identity. Late attach, suppressed/disabled crossings and recovery never replay.
 - Reuse Hazards.HapticsEnabled under “危险／订单预警震动”, preserving its value and other controls. Add a manual preview; existing star/negative/fire priority and music remain.
-- Software candidate: core156/156, config21/21, actualAPI13/13; Unity/net35/x86 build0warnings/errors. Native Hook, mapping and physical comfort remain pending; deferred four-star audibility investigation is preserved.
+- Software candidate: core160/160, config21/21, actualAPI13/13; Unity/net35/x86 build0warnings/errors. Native Hook, mapping and physical comfort remain pending; deferred four-star audibility investigation is preserved.
 
 ## Development tools — 2026-12-01
 

@@ -15,10 +15,12 @@ namespace OC2Haptic.GameEvents
         {tracker=new OrderWarningTracker(cancel);this.allowTeam=allowTeam;}
         internal void Register(RecipeFlowGUI gui,ClientOrderControllerBase controller,int team)
         {
-            if(gui==null || controller==null || team<0 || team>1)return;
-            dead.Clear();foreach(var entry in sources)if(entry.Value.Gui==null)dead.Add(entry.Key);
+            if(gui==null)return;
+            int source=gui.GetInstanceID();bool valid=controller!=null && team>=0 && team<=1;
+            dead.Clear();foreach(var entry in sources)
+                if(entry.Value.Gui==null || entry.Key==source || (valid && entry.Value.Team==team))dead.Add(entry.Key);
             foreach(int id in dead){tracker.RemoveSource(id);sources.Remove(id);}
-            int source=gui.GetInstanceID();tracker.RemoveSource(source);
+            if(!tracker.RegisterSource(source,valid?team:-1))return;
             sources[source]=new Binding{Gui=gui,Controller=controller,Team=team};
         }
         internal OrderWarningCandidate? Observe(RecipeFlowGUI gui,IList<RecipeFlowGUI.RecipeWidgetData> widgets,float delta,double now)
@@ -45,8 +47,12 @@ namespace OC2Haptic.GameEvents
         {if(gui!=null)tracker.Remove(gui.GetInstanceID(),order);}
         internal bool IsCurrent(int entity){return tracker.IsCurrent(entity);}
         internal void Suspend(){tracker.Suspend();foreach(var binding in sources.Values)binding.NextSample=0;}
-        internal void Reset(){tracker.Reset();foreach(var binding in sources.Values)binding.NextSample=0;}
-        internal void Clear(){Reset();sources.Clear();}
+        internal void Reset()
+        {
+            tracker.Reset();foreach(var pair in sources)
+            {pair.Value.NextSample=0;if(pair.Value.Gui!=null)tracker.RegisterSource(pair.Key,pair.Value.Team);}
+        }
+        internal void Clear(){tracker.Reset();sources.Clear();}
         private static bool Finite(float value){return !float.IsNaN(value) && !float.IsInfinity(value);}
         private sealed class Binding
         {

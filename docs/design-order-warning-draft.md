@@ -30,3 +30,5 @@ ClientTeamMonitor.Initialise提供明确TeamID及订单控制器；RecipeFlowGUI
 注册ClientTeamMonitor.Initialise提供的GUI/订单控制器/TeamID；RecipeFlowGUI.UpdateTimers后最多每200ms读取一次原生活动widget。RemoveElement前只读GetData取原数据，后确认数据已移出活动列表再撤销。三条Hook只针对已检查MVID，安装失败清理自身Hook。字段读取/回调异常仅停订单预警，保留其他输出。
 
 订单身份采用GUI来源＋本地递增m_order，tracker再分配仅插件内部实体标识。Suspend使已排队标识失效，仍保留已消费状态；真正round/GUI替换重建基线，初次score epoch不抹掉有效注册。首遇已低于5秒不补播，timer回升不重置已提醒状态。
+
+单次审查后收紧：只有显式注册的当前每队GUI可被tracker采样。新GUI取代该队仍存活的旧GUI时，旧注册及排队身份立即失效，另一队不受影响；无效团队/控制器替换也撤销已知同GUI旧绑定。进入禁止/计时抑制/无效时间时撤销旧身份；恢复后的第一条有效读数建立基线，再次在允许状态下真实跨5秒才可能提醒。这样不依赖每条暂停路径都额外调用全局Stop。
