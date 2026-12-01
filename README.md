@@ -4,6 +4,8 @@ Windows《胡闹厨房2》XInput触觉增强MOD。在原项目上增量开发，
 
 **当前候选（2026-12-01）：0.6.5加入用户确认的五秒订单临期提醒；核心160/配置21/实际接口13项检查及目标编译通过，Hook与手柄触感仍待实测。** 读取原生HUD计时，每单跨过5秒仅提醒一次，多订单至少间隔2秒，不排队补播、不加音效、不打断星级音乐。沿用原Hazards开关及个人强度，菜单显示“危险／订单预警震动”，增加独立试震。见[预警设计](docs/design-order-warning-draft.md)、[报告](docs/test-report.md)、[本轮测试](docs/batch-test-0.6.5.md)。
 
+本机已冷备份0.6.4并仅安装最终0.6.5自身DLL，哈希与编译产物一致；现有个人配置及音频保持原样。安装不代表新Hook或触感验收。
+
 用户报告的实际四星无声仍未解决验收，F6四星试音有声。保留0.6.4的独立PersistentMusic识别与播放诊断；用户已将该实测延后，本轮不改音乐、音量或原有归属规则。见[四星排查](docs/investigation-four-star-audio.md)和[范围设计](docs/design-team-stars.md)。
 
 [仓库](https://github.com/biany-captain/Overcooked2-Haptics) · [v1.7需求](docs/requirements-star-feedback-v1.7.md) · [已确认增量方案](docs/design-star-feedback-v1.7.md) · [审计](docs/audit-star-feedback-v1.7.md) · [报告](docs/test-report.md) · [测试清单](docs/batch-test-v1.7.md) · [路线图](docs/roadmap.md)
