@@ -44,7 +44,8 @@ try {
         'assets/audio/source/.cache/trace.json','assets/audio/source/cache/trace.txt',
         'assets/audio/source/local.cfg','assets/audio/source/.env.local',
         'assets/audio/source/draft.tmp','assets/audio/source/draft.bak','assets/audio/source/test.zip',
-        'config/personal.cfg','src/OC2Haptic.Plugin/obj/intermediate.json',
+        'config/personal.cfg','docs/evidence/private.log','docs/evidence/local.cfg','docs/evidence/.cache/trace.json',
+        'src/OC2Haptic.Plugin/obj/intermediate.json',
         'src/OC2Haptic.Plugin/bin/private.exe','docs/progress.md','docs/superpowers/private.md')
     foreach ($path in $injected) { Add-Fixture $path }
     & (Join-Path $fixture 'scripts/package.ps1') -SkipBuild *> (Join-Path $fixtureRoot 'package-output.txt')
@@ -73,6 +74,10 @@ try {
             Check-Distribution "$kind contains only the intended binary set" (
                 ($kind -eq 'runtime' -and $dlls.Count -eq 1 -and $dlls[0] -eq 'BepInEx/plugins/OC2Haptic/OC2Haptic.dll') -or
                 ($kind -eq 'source' -and $dlls.Count -eq 0))
+            if ($kind -eq 'runtime') {
+                $evidenceLeaks = @($injected | Where-Object { $_.StartsWith('docs/evidence/') })
+                Check-Distribution 'runtime evidence excludes injected log cfg and cache files' (@($evidenceLeaks | Where-Object { $entries -contains $_ }).Count -eq 0)
+            }
             if ($kind -eq 'source') {
                 $sourceLeaks = @($injected | Where-Object { !$_.StartsWith('assets/audio/') })
                 Check-Distribution 'source excludes injected build output and personal configuration' (@($sourceLeaks | Where-Object { $entries -contains $_ }).Count -eq 0)

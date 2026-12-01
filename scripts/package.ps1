@@ -33,10 +33,10 @@ foreach($file in @('test-report-0.4.md','test-report-0.4.1.md','design-ultra-v3.
     'test-report-0.6.md','investigation-online-feedback.md','test-report-0.6.1.md','design-personal-feedback.md','review-personal-feedback.md',
     'test-report-0.6.2.md','design-team-stars.md','batch-test-0.6.3.md','review-shared-team-feedback.md',
     'test-report-0.6.3.md','investigation-four-star-audio.md','review-persistent-bgm.md','batch-test-0.6.4.md',
-    'implementation-status.md','distribution-policy.md','review-distribution.md')) {
+    'implementation-status.md','distribution-policy.md','review-distribution.md','design-order-warning-draft.md')) {
     Copy-Item -LiteralPath (Join-Path $projectRoot ('docs\'+$file)) -Destination $docsDir
 }
-if (Test-Path -LiteralPath $evidenceDir) { Copy-Item -LiteralPath $evidenceDir -Destination (Join-Path $docsDir 'evidence') -Recurse }
+if (Test-Path -LiteralPath $evidenceDir) { Copy-OC2DistributableTree -Source $evidenceDir -Destination (Join-Path $docsDir 'evidence') }
 $runtimeZip = Join-Path $artifactRoot "OC2Haptic-$version.zip"
 Compress-Archive -Path (Join-Path $staging '*') -DestinationPath $runtimeZip -Force
 

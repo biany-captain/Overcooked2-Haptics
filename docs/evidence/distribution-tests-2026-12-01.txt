@@ -2,10 +2,11 @@ PASS runtime excludes injected compressed audio caches and private files
 PASS runtime retains14 WAV and12 MIDI assets
 PASS runtime retains source license pack metadata and reproducible scripts
 PASS runtime contains only the intended binary set
+PASS runtime evidence excludes injected log cfg and cache files
 PASS source excludes injected compressed audio caches and private files
 PASS source retains14 WAV and12 MIDI assets
 PASS source retains source license pack metadata and reproducible scripts
 PASS source contains only the intended binary set
 PASS source excludes injected build output and personal configuration
 PASS source retains code config example build scripts and versioned presets
-RESULT 10/10 distribution checks passed
+RESULT 11/11 distribution checks passed
