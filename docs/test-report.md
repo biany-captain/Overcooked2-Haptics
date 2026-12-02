@@ -1,10 +1,33 @@
-# Test report — 0.2.2-alpha (2026-11-21, Asia/Shanghai)
+# 测试报告 — 0.7.1-alpha：可选本队共享上菜／Combo
 
-| Check | Result | Evidence |
-|---|---|---|
-| Layout defect reproduction | Confirmed | User screenshot: clipped second explanatory line and scene showing through panel |
-| Layout-only fix build | PASS | net35/x86,0 warnings/errors; evidence/build-0.2.2.txt |
-| Core/input/config behavior | Unchanged | Existing40 core /4 config tests and0.2.1 user functional checks preserved; test-report-0.2.1.md |
-| Updated visual acceptance | PASS by user observation | User reloaded0.2.2 and confirmed all text complete / obstruction resolved; runtime layout metrics in evidence/runtime-menu-layout-0.2.2.txt |
+2026-12-02。用户确认开启后同时共享成功/乱序交付及可信Combo升级，默认关闭保留个人范围。沿用同单星级＞Combo＞成功仲裁；投掷和接住仍个人。未新增Hook、依赖、音频、波形或强度。
 
-Only UI height/spacing/background drawing changed. Text height is measured from actual GUIStyle/font at runtime; smaller resolutions scroll the event list instead of overlapping labels. No extra gameplay effects, pause policy, input ownership or settings behavior changed. The user-provided screenshot supplied actual visual evidence after assistant read-only capture was unavailable.
+## 实现
+
+- F6新增“本队共享上菜／Combo震动”，顶部显示当前个人/本队范围。独立新键Routing.ShareTeamDeliveries，旧AllowTeamDeliveryFallback=true不会启用新功能；重启保持新选择。
+- 已校准可信上菜消息直接选择一次本队结果，设备/队伍映射与协调器不变。开启共享时个人盘子决定Type=null，回执仍正常消费；无论共享输出被预算/优先级接受还是丢弃，均不补一遍个人震动。
+- 切换只移除待发日常上菜/Combo，保留其他排队提醒；停止日常输出而不停止星级音乐、星级震动或负面/危险输出。个人在途回执关联保留但反馈置空，避免切换后误判为未知回执；原始Combo/星级进度与冷却/预算保留。
+- 新范围仍服从震动总控、预设和原事件设置；仅提醒预设仍过滤日常震动。共享只到明确绑定输出，不广播多设备，也不扩大到对方队伍或传菜动作。
+
+## 实际软件结果
+
+| 检查 | 结果 |
+|---|---:|
+| 核心完整回归 | 186/186 |
+| 实际BepInEx配置迁移/保存 | 26/26 |
+| 本机当前游戏API/IL契约 | 18/18 |
+| Unity/net35/x86目标编译 | 0警告、0错误 |
+
+新增7项核心用例和1项配置场景，先RED（新策略/API/配置缺失）后GREEN；已有null-Type消费路径另以真实个人关联状态验证复用。检查默认/旧键、同队/错误/未知/键盘/远程拒绝、自己的共享回执、下一单恢复个人、切换中途回执、队列保留其他事件及星级/音乐/危险独立。证据在evidence/*0.7.1.txt。
+
+原生接口未新增，18项为本轮实际重跑的现有契约，不能证明联机功能实机通过。F6布局、主客机共享、多人同时交付/切换时序与硬件均待用户后续测试；旧四星实战无声、0.7.0关卡提示/方向及更早订单/接住/绑定待测不宣称解决。历史0.7.0报告保存在test-report-0.7.0.md。
+
+审查、分发和本机冷安装在交付完成后补记。后续清单：batch-test-0.7.1.md。
+
+单次独立只读审查6b2f01b..a8a2478，0Critical/0Important/0Minor；无修正轮次/二次审查。全部暂不判断事项与执行者裁定见review-shared-delivery-switch.md。原生/硬件验收继续后置。
+
+## 最终交付
+
+已在游戏未运行时冷备份0.7.0自身DLL/cfg，仅安装最终0.7.1.0自身DLL；安装/产物哈希一致，个人cfg字节/原绑定、音频和其他MOD未变。回退目录artifacts/rollback/0.7.0-before-shared-delivery-e2b6abfb418249ee958500d920fe66f4。新开关下次启动生成默认false；安装不代表游戏加载或实机验收。
+
+隔离分发回归11/11通过。最终运行/源码归档检查见evidence/packages-0.7.1.txt；包含本轮设计/审查/证据/清单，PR保持草稿，不合并或发布正式版。
