@@ -19,7 +19,7 @@ namespace OC2Haptic.UI
             "烧焦预警 · 候选", "食物烧焦 · 自动默认关", "起火 · 候选", "持续火警 · 候选", "订单临期 · 5秒双短震", "关卡倒计时 · 轻短震", "成功结束 · 轻三连" };
         private static readonly GameEventType[] StarTypes={GameEventType.StarMilestone1,GameEventType.StarMilestone2,GameEventType.StarMilestone3,GameEventType.StarMilestone4};
         private static readonly string[] StarNames={"一星","二星","三星","四星"};
-        private const int FeatureRows=5;
+        private const int FeatureRows=6;
         private static readonly string[] PresetNames={"标准","轻量","仅提醒"};
         private readonly Func<HapticSide,bool> previewDirection;
         private bool presetDropdown;
@@ -236,7 +236,7 @@ namespace OC2Haptic.UI
 
         private string TopText()
         {
-            return tab==0?"F10 一键全关 / 全开，保留下方功能偏好。\n日常上菜 / 传菜 / Combo 仅本人；达星 / 拒单 / 超时 / 危险本队共享。\n功能开关只管自动反馈；手动测试仍服从两个总控。"
+            return tab==0?"F10 一键全关 / 全开，保留下方功能偏好。\n上菜 / Combo："+(settings.ShareTeamDeliveries.Value?"本队共享":"仅本人")+"；投掷 / 接住仅本人。\n达星 / 拒单 / 超时 / 危险本队共享；手动测试服从两个总控。"
                 :"一二星仅震动；三星短音，四星音乐可选。\n本队首次达星自动庆祝，无论由谁交付；手动测试仍可用。\n音量跟随游戏主音量 / 音效，相对100%为原声。";
         }
         private int ContentRows(){return tab==0?bindingPanel.Rows+FeatureRows+Types.Length+2+(presetDropdown?3:0):2+(packDropdown?soundPacks.Length:0)+StarTypes.Length;}
@@ -251,6 +251,7 @@ namespace OC2Haptic.UI
             DrawFeatureSwitch(offset+2*row,width,row,"危险／订单预警震动",settings.HazardHapticsEnabled);
             DrawFeatureSwitch(offset+3*row,width,row,"关卡提示 · 默认关闭",settings.RoundCuesEnabled);
             DrawFeatureSwitch(offset+4*row,width,row,"方向触感 · 实验／默认关闭",settings.DirectionalEnabled);
+            DrawFeatureSwitch(offset+5*row,width,row,"本队共享上菜／Combo震动",settings.ShareTeamDeliveries);
             offset+=FeatureRows*row;
             int selected=(int)settings.Preset.Value;
             string preset=selected>=0 && selected<PresetNames.Length?PresetNames[selected]:"标准";

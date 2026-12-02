@@ -15,7 +15,7 @@ using UnityEngine.SceneManagement;
 
 namespace OC2Haptic
 {
-    [BepInPlugin("dev.oc2haptic.feedback", "OC2 Haptic", "0.7.0")]
+    [BepInPlugin("dev.oc2haptic.feedback", "OC2 Haptic", "0.7.1")]
     [BepInProcess("Overcooked2.exe")]
     public sealed class HapticPlugin : BaseUnityPlugin
     {
@@ -96,7 +96,7 @@ namespace OC2Haptic
                     backend.IsConnected,PreviewBinding,ApplyMenuBinding,PreviewDirection);
                 settings.WatchOutputChanges(OnOutputSettingsChanged);
                 ready = true;
-                Logger.LogInfo("OC2Haptic initialized | 0.7.0-alpha opt-in round cues, hazard direction and haptic presets | x86/net35 | F6 / F10");
+                Logger.LogInfo("OC2Haptic initialized | 0.7.1-alpha optional shared team delivery/Combo feedback | x86/net35 | F6 / F10");
                 Logger.LogInfo("Explicit binding required: Devices.XInputIndex and Devices.LocalGamePadSlot default to -1. No slot is guessed.");
             }
             catch (Exception error) { Logger.LogError("OC2 Haptic disabled during initialization: " + error); }
@@ -258,7 +258,7 @@ namespace OC2Haptic
         internal void StopFaultedPersonalDelivery(Exception error)
         {
             if(personalDeliveryFaulted)return;personalDeliveryFaulted=true;personalDeliveries.Reset();
-            Logger.LogError("Personal attribution unavailable after observer fault; no team fallback, explicit previews remain available: "+error);
+            Logger.LogError("Personal attribution unavailable after observer fault; explicit team-sharing if enabled and previews remain available: "+error);
         }
         internal ScoreSourceProbe.Observation CaptureScoreProbe(ClientKitchenFlowControllerBase flow, KitchenFlowMessage message)
         {
@@ -324,11 +324,15 @@ namespace OC2Haptic
                 DispatchSharedResult(GameEventType.DeliveryFailure,team,0,observation.Timestamp,key,trusted);return;
             }
             if(!selected.HasValue)return;
-            if(PersonalFeedbackPolicy.IsTeamShared(selected.Value))
+            bool shared=PersonalFeedbackPolicy.IsTeamShared(selected.Value,settings.ShareTeamDeliveries.Value);
+            if(shared)
                 DispatchSharedResult(selected.Value,team,unchecked((int)observation.OrderId),observation.Timestamp,key,trusted);
             if(observation.Kind==KitchenFlowMessage.MsgType.Delivery && !personalDeliveryFaulted)
-                personalDeliveries.Commit(new PersonalDeliveryDecision(team,observation.StationId,selected,key,observation.Timestamp,trusted));
-            else if(!PersonalFeedbackPolicy.IsTeamShared(selected.Value))
+                // A shared routine result consumes its personal receipt even if
+                // output is dropped by a budget/priority. Never attempt it twice.
+                personalDeliveries.Commit(new PersonalDeliveryDecision(team,observation.StationId,
+                    shared && PersonalFeedbackPolicy.IsRoutineDelivery(selected.Value)?null:selected,key,observation.Timestamp,trusted));
+            else if(!shared)
                 LogUnresolved(selected.Value,"personal action: no directly attributed delivery for this score event");
         }
         private void DispatchSharedResult(GameEventType type,int team,int entity,double timestamp,string key,bool trusted)
@@ -453,7 +457,7 @@ namespace OC2Haptic
             observedEvents[eventIndex]++;
             var binding=new ControllerBinding(settings.LocalPadSlot.Value,settings.XInputIndex.Value);
             int output = EventRouter.Resolve(gameEvent,binding);
-            bool allowed = PersonalFeedbackPolicy.AllowsAutomatic(gameEvent) && settings.ShouldDispatch(gameEvent.EventType) &&
+            bool allowed = PersonalFeedbackPolicy.AllowsAutomatic(gameEvent,settings.ShareTeamDeliveries.Value) && settings.ShouldDispatch(gameEvent.EventType) &&
                 (terminal?gameEvent.EventType==GameEventType.RoundCompleted && RoundOutputAllowed():GameplayOutputAllowed(now)) &&
                 (!GameEventTypes.IsHazard(gameEvent.EventType) || (!hazardFaulted && hazards.IsCurrent(gameEvent.EventType,gameEvent.EntityIdentity))) &&
                 (gameEvent.EventType!=GameEventType.OrderWarning || (!orderWarningFaulted && orderWarnings.IsCurrent(gameEvent.EntityIdentity)));
@@ -529,6 +533,13 @@ namespace OC2Haptic
                 StopOutput();SuspendRewardState();coordinator.Reset(clock.Elapsed.TotalMilliseconds);
                 deviceConnected=null;nextPollMs=0;Array.Clear(lastProbeIdentity,0,lastProbeIdentity.Length);
                 Logger.LogInfo("Menu binding committed | gamePad="+settings.LocalPadSlot.Value+" XInput="+settings.XInputIndex.Value);
+                return;
+            }
+            if(sender==settings.ShareTeamDeliveries)
+            {
+                pendingFeedback.DropRoutineDeliveries();personalDeliveries.SuppressPendingDeliveries();
+                coordinator.CancelRoutineDeliveries(clock.Elapsed.TotalMilliseconds);
+                Logger.LogInfo("Team delivery sharing | enabled="+settings.ShareTeamDeliveries.Value+"; pending routines suppressed, audio/alerts retained");
                 return;
             }
             personalDeliveries.Reset();

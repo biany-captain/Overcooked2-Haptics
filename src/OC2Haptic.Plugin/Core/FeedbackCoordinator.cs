@@ -164,6 +164,15 @@ namespace OC2Haptic.Core
             foreach(var state in states){Accrue(state,now);state.Active=null;}
             bindingPreviewIndex=-1;bindingPreviewKey=null;engine.StopAll();
         }
+        public void CancelRoutineDeliveries(double now)
+        {
+            for(int index=0;index<4;index++)
+            {
+                State state=states[index];Accrue(state,now);
+                if(state.Active==null || !PersonalFeedbackPolicy.IsRoutineDelivery(state.Active.Type))continue;
+                engine.Cancel(index);state.Active=null;
+            }
+        }
         public bool HasAlert(int index,double now)
         {
             if(index<0 || index>=4)return false;

@@ -14,6 +14,7 @@ namespace OC2Haptic.Config
         internal readonly ConfigEntry<HapticPreset> Preset;
         internal readonly ConfigEntry<bool> DebugLogEvents, ScoreSourceProbe;
         internal readonly ConfigEntry<bool> TeamDeliveryFallback, TeamHazardFallback;
+        internal readonly ConfigEntry<bool> ShareTeamDeliveries;
         internal readonly ConfigEntry<float> MasterIntensity, SoundVolume;
         internal readonly ConfigEntry<int> XInputIndex, LocalPadSlot, MaxHapticTier;
         internal readonly ConfigEntry<KeyCode> MenuKey, ToggleKey;
@@ -70,7 +71,9 @@ namespace OC2Haptic.Config
             Preset=Output(config.Bind("Haptics","Preset",HapticPreset.Standard,"Standard, Light or RemindersOnly. Runtime wave transform only; saved custom patterns, audio and feature preferences are preserved."));
             config.Remove(config.Bind("Combo","TriggerMode",ComboTriggerMode.OnLevelUp,"Retired selector; v1.6 requires upgrade-only mode A.").Definition);
             TeamDeliveryFallback=Output(config.Bind("Routing","AllowTeamDeliveryFallback",false,
-                "Legacy preference retained; routine delivery/Combo remain personal. Stars, rejection and expiry are explicitly team-shared."));
+                "Retired preference retained; never enables team delivery. Use the explicit ShareTeamDeliveries option instead."));
+            ShareTeamDeliveries=Output(config.Bind("Routing","ShareTeamDeliveries",false,
+                "Opt-in team successful/out-of-order delivery and Combo-upgrade haptics. One selected star/Combo/success per delivery; explicit bound local team/device only. Throw/catch remain personal."));
             TeamHazardFallback=Output(config.Bind("Routing","AllowTeamHazardFallback",false,
                 "Legacy preference retained; supported co-op hazard alerts use the bound local team independently of this flag. No device broadcast."));
             MaxHapticTier = Output(config.Bind("Combo", "MaxHapticTier", 4,

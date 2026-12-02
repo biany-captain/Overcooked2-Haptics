@@ -29,9 +29,42 @@ internal static class CoordinatorTests
         tests.Add("binding audition stops before another manual preview on a different output", BindingAudition);
         tests.Add("round extras preset motor cancellation keeps celebration music and reminder priority", PresetMotorStop);
         tests.Add("round extras finish sees active warning and negative priority before lifecycle cleanup", FinishAlertGate);
+        tests.Add("shared delivery switch cancels routine motors while preserving stars music and danger", SharedDeliveryCancellation);
+        tests.Add("shared delivery switch filters queued routine events but retains higher priority records", SharedDeliveryQueue);
+        tests.Add("shared delivery switch emits one selected star or Combo result and never personal replay", SharedDeliveryArbitration);
     }
     private static GameEvent E(GameEventType type,double at,int pad=0,int entity=1)
     {return new GameEvent(type,EventScope.LocalTeam,at,pad,pad,entity,true,false,EventConfidence.ConfirmedState,"fixture",0,0);}
+    private static void SharedDeliveryCancellation()
+    {
+        var r=new Rig();Check(r.Emit(E(GameEventType.StarMilestone4,0),"star",0));r.Engine.Tick(0);
+        r.Coordinator.CancelRoutineDeliveries(10);Check(r.Motors.Right[0]>0 && r.Sound.Playing);
+        r.Engine.Tick(1000);Check(r.Emit(E(GameEventType.ComboLevel3,1000),"combo",1000));r.Engine.Tick(1000);
+        Check(r.Motors.Right[0]>0);r.Coordinator.CancelRoutineDeliveries(1010);
+        Check(r.Motors.Right[0]==0 && r.Sound.Playing);
+        Check(r.Emit(E(GameEventType.FireStart,1100),"fire",1100));r.Engine.Tick(1100);float low=r.Motors.Left[0];
+        r.Coordinator.CancelRoutineDeliveries(1110);Check(low>0 && r.Motors.Left[0]==low);
+    }
+    private static void SharedDeliveryQueue()
+    {
+        var q=new FeedbackQueue();q.Enqueue(E(GameEventType.ComboLevel2,0),"combo");
+        q.Enqueue(E(GameEventType.StarMilestone3,1),"star");q.Enqueue(E(GameEventType.DeliveryOrdered,2),"dish");
+        q.Enqueue(E(GameEventType.DeliveryFailure,3),"failure");q.Enqueue(E(GameEventType.ThrowSuccess,4),"throw");
+        q.DropRoutineDeliveries();var keys=new List<string>();q.Drain((e,key)=>keys.Add(key));
+        Check(string.Join(",",keys)=="star,failure,throw");
+    }
+    private static void SharedDeliveryArbitration()
+    {
+        foreach(int star in new[]{0,3})
+        {
+            var r=new Rig();var chosen=CelebrationCoordinator.Select(GameEventType.ComboLevel3,star).Value;
+            var e=E(chosen,0);Check(PersonalFeedbackPolicy.AllowsAutomatic(e,true));
+            Check(r.Emit(e,"one-dish",0));Check(!r.Emit(e,"one-dish",1));
+            Check(chosen==(star==0?GameEventType.ComboLevel3:GameEventType.StarMilestone3));
+            var personal=new GameEvent(GameEventType.ComboLevel3,EventScope.LocalPlayer,2,0,0,1,true,false,EventConfidence.ConfirmedState,"receipt",0,0);
+            Check(!PersonalFeedbackPolicy.AllowsAutomatic(personal,true));
+        }
+    }
     private static void PresetMotorStop()
     {
         var r=new Rig();Check(r.Emit(E(GameEventType.StarMilestone4,0),"star",0));r.Engine.Tick(0);

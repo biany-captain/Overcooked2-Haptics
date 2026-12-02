@@ -210,8 +210,20 @@ internal static class Program
         else Console.WriteLine("PASS binding partial and out-of-range commits do not alter saved configuration");
         if(!RoundExtrasConfig(root)){failed++;Console.WriteLine("FAIL round extras profile changes preserve config and independent audio");}
         else Console.WriteLine("PASS round extras profile changes preserve config and independent audio");
-        Console.WriteLine("RESULT " + (content.Length+21 - failed) + "/" + (content.Length+21) + " config migration passed");
+        if(!SharedDeliveryConfig(root)){failed++;Console.WriteLine("FAIL shared delivery explicit switch ignores retired key and preserves audio preferences");}
+        else Console.WriteLine("PASS shared delivery explicit switch ignores retired key and preserves audio preferences");
+        Console.WriteLine("RESULT " + (content.Length+22 - failed) + "/" + (content.Length+22) + " config migration passed");
         return failed == 0 ? 0 : 1;
+    }
+    private static bool SharedDeliveryConfig(string root)
+    {
+        string path=Path.Combine(root,"shared-delivery.cfg");
+        File.WriteAllText(path,"[Routing]\nAllowTeamDeliveryFallback = true\n[General]\nMasterIntensity = 0.4\n[StarFeedback]\nSoundVolume = 0.6\n[Haptics]\nPreset = Light\n");
+        var c=new HapticConfig(new ConfigFile(path,false));bool ok=!c.ShareTeamDeliveries.Value;
+        c.ShareTeamDeliveries.Value=true;var loaded=new HapticConfig(new ConfigFile(path,false));
+        ok=ok && loaded.ShareTeamDeliveries.Value && loaded.Preset.Value==HapticPreset.Light && loaded.StarAudioEnabled.Value && loaded.AudioEnabled.Value &&
+            Math.Abs(loaded.Intensity-.4f)<.0001 && Math.Abs(loaded.SoundVolume.Value-.6f)<.0001;
+        loaded.ShareTeamDeliveries.Value=false;return ok && !new HapticConfig(new ConfigFile(path,false)).ShareTeamDeliveries.Value;
     }
     private static bool RoundExtrasConfig(string root)
     {

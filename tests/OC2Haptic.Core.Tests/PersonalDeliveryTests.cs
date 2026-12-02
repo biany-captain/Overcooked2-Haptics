@@ -24,6 +24,10 @@ internal static class PersonalDeliveryTests
         tests.Add("shared rare alerts allow same-team scope without sharing routine actions", SharedAlertGate);
         tests.Add("personal remote star crossing is consumed instead of replayed on own delivery", StarProgress);
         tests.Add("personal remote combo upgrade is consumed before own same-tier delivery", ComboProgress);
+        tests.Add("shared delivery switch opts in team success and Combo without widening other scopes", SharedDeliveryGate);
+        tests.Add("shared delivery switch rejects wrong unknown keyboard and remote recipients", SharedDeliveryUnsafe);
+        tests.Add("shared delivery receipt is consumed once before later personal delivery", SharedDeliveryReceipt);
+        tests.Add("shared delivery switching suppresses pending receipts without poisoning next personal result", SharedDeliverySwitch);
     }
     private static void Check(bool ok){if(!ok)throw new Exception("strict personal attribution mismatch");}
     private static PersonalActor A(int chef=1,bool local=true,bool keyboard=false,int player=0,int pad=0,int team=0)
@@ -168,5 +172,51 @@ internal static class PersonalDeliveryTests
         var c=new ComboTracker();c.ObserveState("r",0,1,true);
         Check(c.Resolve(new DeliveryPayload("r",0,1,1,true,2,2,true,0),true,ComboTriggerMode.OnLevelUp,4).Type==GameEventType.ComboLevel2);
         Check(c.Resolve(new DeliveryPayload("r",0,2,2,true,2,3,true,1),true,ComboTriggerMode.OnLevelUp,4).Type==GameEventType.DeliveryOrdered);
+    }
+    private static void SharedDeliveryGate()
+    {
+        foreach(var type in new[]{GameEventType.DeliverySuccess,GameEventType.DeliveryOrdered,GameEventType.DeliveryOutOfOrder,
+            GameEventType.DeliveryUnclassified,GameEventType.ComboLevel2,GameEventType.ComboLevel3,GameEventType.ComboLevel4})
+        {
+            Check(PersonalFeedbackPolicy.IsRoutineDelivery(type));
+            Check(PersonalFeedbackPolicy.IsTeamShared(type,true) && !PersonalFeedbackPolicy.IsTeamShared(type));
+            Check(PersonalFeedbackPolicy.AllowsAutomatic(E(type,EventScope.LocalTeam),true));
+            Check(!PersonalFeedbackPolicy.AllowsAutomatic(E(type,EventScope.LocalTeam)));
+            Check(!PersonalFeedbackPolicy.AllowsAutomatic(E(type),true) && PersonalFeedbackPolicy.AllowsAutomatic(E(type)));
+        }
+        foreach(var type in new[]{GameEventType.ThrowSuccess,GameEventType.CatchSuccess})
+            Check(PersonalFeedbackPolicy.AllowsAutomatic(E(type),true) && !PersonalFeedbackPolicy.AllowsAutomatic(E(type,EventScope.LocalTeam),true));
+        Check(PersonalFeedbackPolicy.AllowsAutomatic(E(GameEventType.FireStart,EventScope.LocalTeam),true));
+    }
+    private static void SharedDeliveryUnsafe()
+    {
+        foreach(var e in new[]{
+            new GameEvent(GameEventType.DeliveryOrdered,EventScope.LocalTeam,0,0,0,1,true,false,EventConfidence.ConfirmedState,"fixture",1,0),
+            new GameEvent(GameEventType.DeliveryOrdered,EventScope.LocalTeam,0,0,0,1,true,false,EventConfidence.ConfirmedState,"fixture",null,null),
+            new GameEvent(GameEventType.ComboLevel4,EventScope.LocalTeam,0,0,0,1,true,true,EventConfidence.ConfirmedState,"fixture",0,0),
+            new GameEvent(GameEventType.ComboLevel4,EventScope.LocalTeam,0,0,0,1,false,false,EventConfidence.ConfirmedState,"fixture",0,0),
+            new GameEvent(GameEventType.ComboLevel4,EventScope.LocalTeam,0,0,0,1,true,false,EventConfidence.InputIntent,"fixture",0,0)})
+            Check(!PersonalFeedbackPolicy.AllowsAutomatic(e,true));
+        Check(EventRouter.Resolve(E(GameEventType.DeliveryOrdered,EventScope.LocalTeam),new ControllerBinding(1,0))==-1);
+    }
+    private static void SharedDeliveryReceipt()
+    {
+        foreach(bool local in new[]{false,true})
+        {
+            var t=local?Ready():new PersonalDeliveryTracker();t.Commit(D(type:null));
+            Check(t.ReceivePlate(20,11,true,12)==null);
+            t.Request(A(),12,20,20);t.Carry(A(),12,0,21);t.Commit(D(at:22));
+            Check(t.ReceivePlate(20,12,true,23)!=null);
+        }
+    }
+    private static void SharedDeliverySwitch()
+    {
+        foreach(GameEventType? prior in new GameEventType?[]{null,GameEventType.ComboLevel3,GameEventType.DeliveryOrdered})
+        {
+            var t=Ready();t.Commit(D(type:prior));t.SuppressPendingDeliveries();
+            Check(t.ReceivePlate(20,11,true,12)==null);
+            t.Request(A(),12,20,20);t.Carry(A(),12,0,21);t.Commit(D(at:22));
+            var next=t.ReceivePlate(20,12,true,23);Check(next!=null && next.ToEvent().EventType==GameEventType.DeliveryOrdered);
+        }
     }
 }

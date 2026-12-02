@@ -36,16 +36,23 @@ namespace OC2Haptic.Core
     }
     public static class PersonalFeedbackPolicy
     {
+        public static bool IsRoutineDelivery(GameEventType type)
+        {return type==GameEventType.DeliverySuccess || (type>=GameEventType.DeliveryOrdered && type<=GameEventType.ComboLevel4);}
         public static bool IsDelivery(GameEventType type)
         {return type==GameEventType.DeliverySuccess || type==GameEventType.DeliveryFailure ||
             (type>=GameEventType.DeliveryOrdered && type<=GameEventType.ComboLevel4);}
         public static bool IsTeamShared(GameEventType type)
+        {return IsTeamShared(type,false);}
+        public static bool IsTeamShared(GameEventType type,bool shareTeamDeliveries)
         {return GameEventTypes.IsStar(type) || type==GameEventType.DeliveryFailure ||
-            type==GameEventType.OrderExpired || GameEventTypes.UsesWarningSwitch(type) || GameEventTypes.IsRoundCue(type);}
+            type==GameEventType.OrderExpired || GameEventTypes.UsesWarningSwitch(type) || GameEventTypes.IsRoundCue(type) ||
+            (shareTeamDeliveries && IsRoutineDelivery(type));}
         public static bool AllowsAutomatic(GameEvent e)
+        {return AllowsAutomatic(e,false);}
+        public static bool AllowsAutomatic(GameEvent e,bool shareTeamDeliveries)
         {
             if(e==null || !EventRouter.IsLocalTarget(e,e.LocalPad))return false;
-            if(IsTeamShared(e.EventType))return e.Scope==EventScope.LocalTeam;
+            if(IsTeamShared(e.EventType,shareTeamDeliveries))return e.Scope==EventScope.LocalTeam;
             if(e.Scope!=EventScope.LocalPlayer)return false;
             return e.EventType==GameEventType.ThrowSuccess || e.EventType==GameEventType.CatchSuccess || IsDelivery(e.EventType);
         }
@@ -132,6 +139,19 @@ namespace OC2Haptic.Core
         }
         private void Quarantine(int station,string reason){blocked.Add(station);pending.Remove(station);LastReason=reason;}
         private PersonalDeliveryConfirmation Drop(string reason){LastReason=reason;return null;}
+        public void SuppressPendingDeliveries()
+        {
+            requests.Clear();
+            // Retain each in-flight station receipt so a mode change cannot turn
+            // its legitimate arrival into an unmatched/ambiguous next delivery.
+            foreach(var pendingResult in pending.Values)
+            {
+                var d=pendingResult.Decision;
+                if(!d.Type.HasValue || !PersonalFeedbackPolicy.IsRoutineDelivery(d.Type.Value))continue;
+                pendingResult.Decision=new PersonalDeliveryDecision(d.Team,d.Station,null,d.Correlation,d.Timestamp,d.Trusted);
+                pendingResult.Expected=null;
+            }
+        }
         private static bool ValidTime(double now){return now>=0 && !double.IsNaN(now) && !double.IsInfinity(now);}
         public void Reset(){requests.Clear();pending.Clear();blocked.Clear();finished.Clear();unscopedRejections=0;LastReason="";}
         private sealed class RequestState
