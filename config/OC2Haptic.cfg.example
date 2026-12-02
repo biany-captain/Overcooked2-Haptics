@@ -249,10 +249,15 @@ OrderWarning = 0,0.35,80;0,0,80;0,0.35,80
 
 [Routing]
 
-## Explicit fallback for ordinary delivery/failed/expired team alerts when actor cannot be proven. Never enables guessed Combo or all-controller broadcast.
+## Retired preference retained; never enables team delivery. Use the explicit ShareTeamDeliveries option instead.
 # Setting type: Boolean
 # Default value: false
 AllowTeamDeliveryFallback = false
+
+## Opt-in team successful/out-of-order delivery and Combo-upgrade haptics. Only the explicitly bound local team/device receives output; throw/catch remain personal.
+# Setting type: Boolean
+# Default value: false
+ShareTeamDeliveries = false
 
 ## Explicit campaign team alert fallback when multiple local outputs exist; only the selected binding is used. Single proven output needs no fallback.
 # Setting type: Boolean

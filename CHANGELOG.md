@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.7.1-alpha — 2026-12-02 · optional shared team delivery / Combo
+
+- Add the user-approved default-off F6 team delivery switch: successful/out-of-order deliveries and trusted Combo upgrades share one existing team route, preserving star > Combo > success arbitration. Disabled restores personal delivery; throw/catch remain personal.
+- Use explicit Routing.ShareTeamDeliveries; retired fallback=true does not enable it. Shared results drain personal plate receipts even when output is dropped, preventing a second attempt. Switches suppress in-flight routine feedback while retaining receipt associations, other queued events, music, stars, urgent motors and raw progression.
+- Preserve waves, masters, presets, cooldowns, budgets, explicit single-output binding and all0.7.0 features. No new game Hook or dependency. Core186/186, config26/26, native contracts18/18, target0warnings/errors; actual UI/host/guest/hardware acceptance remains deferred.
+
 ## 0.7.0-alpha — 2026-12-02 · opt-in round cues, direction and presets
 
 - Add the user-approved sparse10/5/3/2/1-second low pulse and natural successful timed-round triple pulse, behind one default-off level switch. Native pre-finalise clock/finished proof, one-shot thresholds and explicit bound team output; no new sound or catch-up queue.
