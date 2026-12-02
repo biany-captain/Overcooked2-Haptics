@@ -159,6 +159,19 @@ namespace OC2Haptic.Core
         }
         public void Stop(double now)
         {foreach(var state in states){Accrue(state,now);state.Active=null;}bindingPreviewIndex=-1;bindingPreviewKey=null;rewards.Stop();}
+        public void CancelMotors(double now)
+        {
+            foreach(var state in states){Accrue(state,now);state.Active=null;}
+            bindingPreviewIndex=-1;bindingPreviewKey=null;engine.StopAll();
+        }
+        public bool HasAlert(int index,double now)
+        {
+            if(index<0 || index>=4)return false;
+            var active=states[index].Active;
+            if(active==null || !engine.IsPlaying(index,active.Key,now))return false;
+            var category=EventFeedback.For(active.Type).Category;
+            return GameEventTypes.UsesWarningSwitch(active.Type) || category==FeedbackCategory.Negative || category==FeedbackCategory.Emergency;
+        }
         public void Reset(double now)
         {
             Stop(now);foreach(var state in states){state.Keys.Clear();state.Cooldowns.Clear();state.History.Clear();}

@@ -41,7 +41,7 @@ namespace OC2Haptic.Core
             (type>=GameEventType.DeliveryOrdered && type<=GameEventType.ComboLevel4);}
         public static bool IsTeamShared(GameEventType type)
         {return GameEventTypes.IsStar(type) || type==GameEventType.DeliveryFailure ||
-            type==GameEventType.OrderExpired || GameEventTypes.UsesWarningSwitch(type);}
+            type==GameEventType.OrderExpired || GameEventTypes.UsesWarningSwitch(type) || GameEventTypes.IsRoundCue(type);}
         public static bool AllowsAutomatic(GameEvent e)
         {
             if(e==null || !EventRouter.IsLocalTarget(e,e.LocalPad))return false;

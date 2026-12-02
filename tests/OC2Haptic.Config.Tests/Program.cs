@@ -208,8 +208,28 @@ internal static class Program
         else Console.WriteLine("PASS binding locked-file save restores memory without notification");
         if(!InvalidBinding(root)){failed++;Console.WriteLine("FAIL binding partial and out-of-range commits do not alter saved configuration");}
         else Console.WriteLine("PASS binding partial and out-of-range commits do not alter saved configuration");
-        Console.WriteLine("RESULT " + (content.Length+20 - failed) + "/" + (content.Length+20) + " config migration passed");
+        if(!RoundExtrasConfig(root)){failed++;Console.WriteLine("FAIL round extras profile changes preserve config and independent audio");}
+        else Console.WriteLine("PASS round extras profile changes preserve config and independent audio");
+        Console.WriteLine("RESULT " + (content.Length+21 - failed) + "/" + (content.Length+21) + " config migration passed");
         return failed == 0 ? 0 : 1;
+    }
+    private static bool RoundExtrasConfig(string root)
+    {
+        string path=Path.Combine(root,"round-extras.cfg");const string custom="0.2,0.4,100;0,0,80;0.1,0.3,60";
+        File.WriteAllText(path,"[General]\nMasterIntensity = 0.45\n[Patterns]\nCatchSuccess = "+custom+"\n[Stars]\nAudioEnabled = false\n[StarFeedback]\nSoundVolume = 0.7\n");
+        var c=new HapticConfig(new ConfigFile(path,false));
+        bool ok=!c.RoundCuesEnabled.Value && !c.DirectionalEnabled.Value && c.Preset.Value==HapticPreset.Standard &&
+            !c.IsEventEnabled(GameEventType.RoundCountdown) && !c.IsEventEnabled(GameEventType.RoundCompleted);
+        c.RoundCuesEnabled.Value=true;c.Preset.Value=HapticPreset.Light;
+        ok=ok && c.PatternFor(GameEventType.CatchSuccess).TotalDurationMs==180 && c.Patterns[GameEventType.CatchSuccess].Value==custom;
+        c.Preset.Value=HapticPreset.RemindersOnly;
+        ok=ok && c.PatternFor(GameEventType.CatchSuccess)==null && c.PatternFor(GameEventType.StarMilestone4)==null &&
+            c.PatternFor(GameEventType.RoundCountdown)!=null && c.PatternFor(GameEventType.RoundCompleted)==null && c.PatternFor(GameEventType.TestPulse).TotalDurationMs==80;
+        c.Preset.Value=HapticPreset.Standard;
+        ok=ok && c.PatternFor(GameEventType.CatchSuccess).TotalDurationMs==240 && c.IsEventEnabled(GameEventType.RoundCountdown) &&
+            !c.StarAudioEnabled.Value && c.AudioEnabled.Value && Math.Abs(c.SoundVolume.Value-.7f)<.0001 && Math.Abs(c.Intensity-.45f)<.0001;
+        var loaded=new HapticConfig(new ConfigFile(path,false));
+        return ok && loaded.RoundCuesEnabled.Value && loaded.Patterns[GameEventType.CatchSuccess].Value==custom;
     }
     private static bool PairedBinding(string root)
     {

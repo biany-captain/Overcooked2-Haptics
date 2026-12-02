@@ -27,9 +27,32 @@ internal static class CoordinatorTests
         tests.Add("v17 exhausted negative budget cannot block immediate celebration stop", BudgetAudioStop);
         tests.Add("shared expiry semantic dedup preserves later music but distinct orders still interrupt", ExpiryIdentity);
         tests.Add("binding audition stops before another manual preview on a different output", BindingAudition);
+        tests.Add("round extras preset motor cancellation keeps celebration music and reminder priority", PresetMotorStop);
+        tests.Add("round extras finish sees active warning and negative priority before lifecycle cleanup", FinishAlertGate);
     }
     private static GameEvent E(GameEventType type,double at,int pad=0,int entity=1)
     {return new GameEvent(type,EventScope.LocalTeam,at,pad,pad,entity,true,false,EventConfidence.ConfirmedState,"fixture",0,0);}
+    private static void PresetMotorStop()
+    {
+        var r=new Rig();Check(r.Emit(E(GameEventType.StarMilestone4,0),"star",0));r.Engine.Tick(0);
+        Check(r.Sound.Playing && r.Motors.Right[0]>0);
+        r.Coordinator.CancelMotors(10);Check(r.Sound.Playing && r.Motors.Right[0]==0);
+        Check(r.Coordinator.Emit(E(GameEventType.StarMilestone3,5000),new ControllerBinding(0,0),"audio-only-preset",null,5000,1,1,true));
+        r.Engine.Tick(5000);Check(r.Sound.Playing && r.Motors.Right[0]==0);
+        Check(r.Emit(E(GameEventType.OrderWarning,6000),"order",6000));
+        Check(!r.Emit(E(GameEventType.RoundCountdown,6001),"clock",6001));
+        Check(r.Sound.Playing);
+    }
+    private static void FinishAlertGate()
+    {
+        var r=new Rig();Check(!r.Coordinator.HasAlert(0,0));
+        Check(r.Emit(E(GameEventType.OrderWarning,0),"warning",0));
+        Check(r.Coordinator.HasAlert(0,100) && !r.Coordinator.HasAlert(1,100));
+        Check(!r.Coordinator.HasAlert(0,240));
+        Check(r.Emit(E(GameEventType.DeliveryFailure,300),"failure",300));
+        Check(r.Coordinator.HasAlert(0,500));r.Coordinator.CancelMotors(510);
+        Check(!r.Coordinator.HasAlert(0,511));
+    }
     private static void BindingAudition()
     {
         var rig=new Rig();var test=EventFeedback.For(GameEventType.TestPulse).Pattern;

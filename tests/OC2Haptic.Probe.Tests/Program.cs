@@ -26,6 +26,8 @@ internal static class Program
             ,{ "catch message reader rejects unrelated events and zero item identity", CatchMessages }
             ,{ "native catch confirmation follows handling and enters the client catch branch", CatchConfirmationContract }
             ,{ "binding menu can check input lookup readiness before reading local chef pads", BindingSourceContract }
+            ,{ "round cues read pre-finalise native timer and finished state contracts", RoundCueContracts }
+            ,{ "direction cues require selected chef and native gameplay camera contracts", DirectionContracts }
         };
         int failed = 0;
         foreach (var test in tests)
@@ -46,6 +48,42 @@ internal static class Program
             var getter=type.GetProperty("MixerControlName",flags).GetGetMethod(true);
             byte[] body=getter.GetMethodBody().GetILAsByteArray();
             Check(body.Length==6 && body[0]==0x72 && body[5]==0x2a && getter.Module.ResolveString(BitConverter.ToInt32(body,1))==name);
+        }
+    }
+    private static void DirectionContracts()
+    {
+        var flags=BindingFlags.Instance|BindingFlags.Public|BindingFlags.NonPublic;
+        Check(typeof(PlayerSwitchingManager).GetMethod("SelectedAvatar",flags,null,new[]{typeof(PlayerInputLookup.Player)},null).ReturnType==typeof(PlayerControls));
+        Check(typeof(MultiplayerCamera).GetField("m_camera",flags).FieldType==typeof(UnityEngine.Camera));
+        Check(typeof(SingleplayerCamera).GetField("m_followCamera",flags).FieldType==typeof(FollowCamera));
+    }
+    private static void RoundCueContracts()
+    {
+        var flags=BindingFlags.Instance|BindingFlags.Public|BindingFlags.NonPublic;
+        Check(typeof(ClientRoundTimer).GetField("m_timeLimit",flags).FieldType==typeof(float));
+        Check(typeof(ClientRoundTimer).GetField("m_roundTimer",flags).FieldType==typeof(float));
+        Check(typeof(ClientFlowControllerBase).GetField("m_isFinished",flags).FieldType==typeof(bool));
+        Check(typeof(ClientCampaignFlowController).GetMethod("GetStarRating",flags,null,new[]{typeof(int)},null).ReturnType==typeof(int));
+        using(var assembly=Mono.Cecil.AssemblyDefinition.ReadAssembly(typeof(PlayerControls).Assembly.Location))
+        {
+            var flow=assembly.MainModule.GetType("ClientCampaignFlowController");
+            Mono.Cecil.MethodDefinition outro=null;
+            foreach(var method in flow.Methods)if(method.Name=="RunLevelOutro")outro=method;
+            Check(outro!=null && outro.Body.Instructions[1].Operand is Mono.Cecil.MethodReference &&
+                ((Mono.Cecil.MethodReference)outro.Body.Instructions[1].Operand).Name=="FinaliseRoundTimer");
+            foreach(string name in new[]{"ClientRoundTimer","ClientModifiableRoundTimer"})
+            {
+                var timer=assembly.MainModule.GetType(name);Mono.Cecil.MethodDefinition update=null;
+                foreach(var method in timer.Methods)if(method.Name=="Update")update=method;
+                bool publishes=false,clockOperation=false;
+                foreach(var instruction in update.Body.Instructions)
+                {
+                    var call=instruction.Operand as Mono.Cecil.MethodReference;
+                    if(call!=null && call.DeclaringType.Name=="DataStore" && call.Name=="Write")publishes=true;
+                    if(instruction.OpCode.Code==(name=="ClientRoundTimer"?Mono.Cecil.Cil.Code.Add:Mono.Cecil.Cil.Code.Sub))clockOperation=true;
+                }
+                Check(publishes && clockOperation);
+            }
         }
     }
     private static void BindingSourceContract()

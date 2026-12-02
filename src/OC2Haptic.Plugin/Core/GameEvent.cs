@@ -1,10 +1,11 @@
 namespace OC2Haptic.Core
 {
     public enum EventConfidence { InputIntent, ConfirmedState }
+    public enum HapticSide { Center, Left, Right }
     public enum GameEventType { ThrowSuccess, CatchSuccess, DeliverySuccess, DeliveryFailure, OrderExpired,
         DeliveryOrdered, DeliveryOutOfOrder, DeliveryUnclassified, ComboLevel2, ComboLevel3, ComboLevel4,
         StarMilestone1, StarMilestone2, StarMilestone3, StarMilestone4,
-        BurnWarning, FoodBurned, FireStart, FireReminder, TestPulse, OrderWarning }
+        BurnWarning, FoodBurned, FireStart, FireReminder, TestPulse, OrderWarning, RoundCountdown, RoundCompleted }
     public static class GameEventTypes
     {
         public static bool IsStar(GameEventType type) { return type >= GameEventType.StarMilestone1 && type <= GameEventType.StarMilestone4; }
@@ -12,6 +13,7 @@ namespace OC2Haptic.Core
         public static bool IsCombo(GameEventType type) { return type >= GameEventType.ComboLevel2 && type <= GameEventType.ComboLevel4; }
         public static bool IsHazard(GameEventType type) { return type>=GameEventType.BurnWarning && type<=GameEventType.FireReminder; }
         public static bool UsesWarningSwitch(GameEventType type) { return IsHazard(type) || type==GameEventType.OrderWarning; }
+        public static bool IsRoundCue(GameEventType type) {return type==GameEventType.RoundCountdown || type==GameEventType.RoundCompleted;}
     }
     public enum EventScope { LocalPlayer, LocalTeam, AllLocal, Unknown }
 
@@ -29,6 +31,10 @@ namespace OC2Haptic.Core
         public readonly bool IsKeyboard;
         public readonly EventConfidence Confidence;
         public readonly string SourceHook;
+        public readonly HapticSide Direction;
+        public GameEvent WithDirection(HapticSide direction){return new GameEvent(this,direction);}
+        private GameEvent(GameEvent e,HapticSide direction):this(e.EventType,e.Scope,e.TimestampMs,e.PlayerIdentity,e.LocalPad,e.EntityIdentity,
+            e.IsLocal,e.IsKeyboard,e.Confidence,e.SourceHook,e.TeamIdentity,e.LocalTeamIdentity){Direction=direction;}
 
         public GameEvent(double timestampMs, int playerIdentity, int localPad, int entityIdentity,
             bool isLocal, bool isKeyboard, EventConfidence confidence, string sourceHook)
@@ -87,7 +93,8 @@ namespace OC2Haptic.Core
             if (personal) return gameEvent.Scope == EventScope.LocalPlayer;
             bool teamResult = gameEvent.EventType == GameEventType.DeliverySuccess ||
                 gameEvent.EventType == GameEventType.DeliveryFailure || gameEvent.EventType == GameEventType.OrderExpired ||
-                (gameEvent.EventType >= GameEventType.DeliveryOrdered && gameEvent.EventType <= GameEventType.StarMilestone4) || GameEventTypes.UsesWarningSwitch(gameEvent.EventType);
+                (gameEvent.EventType >= GameEventType.DeliveryOrdered && gameEvent.EventType <= GameEventType.StarMilestone4) ||
+                GameEventTypes.UsesWarningSwitch(gameEvent.EventType) || GameEventTypes.IsRoundCue(gameEvent.EventType);
             if (!teamResult || (gameEvent.Scope != EventScope.LocalTeam && gameEvent.Scope != EventScope.LocalPlayer) || !gameEvent.TeamIdentity.HasValue ||
                 !gameEvent.LocalTeamIdentity.HasValue || gameEvent.TeamIdentity.Value < 0 || gameEvent.TeamIdentity.Value > 1 ||
                 gameEvent.TeamIdentity != gameEvent.LocalTeamIdentity) return false;

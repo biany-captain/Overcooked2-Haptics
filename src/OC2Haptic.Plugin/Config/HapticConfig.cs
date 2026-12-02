@@ -10,6 +10,8 @@ namespace OC2Haptic.Config
     {
         internal readonly ConfigEntry<bool> HapticsEnabled, AudioEnabled, RespectGameFocus;
         internal readonly ConfigEntry<bool> StarHapticsEnabled, StarAudioEnabled, HazardHapticsEnabled;
+        internal readonly ConfigEntry<bool> RoundCuesEnabled,DirectionalEnabled;
+        internal readonly ConfigEntry<HapticPreset> Preset;
         internal readonly ConfigEntry<bool> DebugLogEvents, ScoreSourceProbe;
         internal readonly ConfigEntry<bool> TeamDeliveryFallback, TeamHazardFallback;
         internal readonly ConfigEntry<float> MasterIntensity, SoundVolume;
@@ -63,6 +65,9 @@ namespace OC2Haptic.Config
             config.Remove(starsEnabled.Definition);
             HazardHapticsEnabled=Output(config.Bind("Hazards","HapticsEnabled",true,
                 "Automatic burn-warning, burned, fire and five-second order-warning haptics as a group. Individual Events switches still apply; excludes rejected/expired orders. Explicit previews remain available. Order warnings never interrupt music."));
+            RoundCuesEnabled=Output(config.Bind("RoundCues","Enabled",false,"Opt-in sparse10/5/3/2/1-second haptics and natural successful timed-round finish. No extra sound."));
+            DirectionalEnabled=Output(config.Bind("Haptics","DirectionalHazards",false,"Experimental screen-relative weak bias for initial fire/burn warning only. Unknown camera/active chef keeps original wave."));
+            Preset=Output(config.Bind("Haptics","Preset",HapticPreset.Standard,"Standard, Light or RemindersOnly. Runtime wave transform only; saved custom patterns, audio and feature preferences are preserved."));
             config.Remove(config.Bind("Combo","TriggerMode",ComboTriggerMode.OnLevelUp,"Retired selector; v1.6 requires upgrade-only mode A.").Definition);
             TeamDeliveryFallback=Output(config.Bind("Routing","AllowTeamDeliveryFallback",false,
                 "Legacy preference retained; routine delivery/Combo remain personal. Stars, rejection and expiry are explicitly team-shared."));
@@ -207,17 +212,19 @@ namespace OC2Haptic.Config
             }
             if (!PatternCodec.TryParse(OneStarTail.Value, true, out tailPattern)) InvalidPatterns += "StarMilestone1HapticsOnly";
         }
-        internal HapticPattern PatternFor(GameEventType type,StarFeedbackMode? previewMode=null)
+        internal HapticPattern PatternFor(GameEventType type,StarFeedbackMode? previewMode=null,HapticSide side=HapticSide.Center)
         {
             if(type==GameEventType.TestPulse)return EventFeedback.For(type).Pattern;
-            if (type == GameEventType.StarMilestone1 && (previewMode??StarMode) == StarFeedbackMode.HapticsOnly) return tailPattern;
             HapticPattern pattern;
-            return parsed.TryGetValue(type, out pattern) ? pattern : null;
+            if(type==GameEventType.StarMilestone1 && (previewMode??StarMode)==StarFeedbackMode.HapticsOnly)pattern=tailPattern;
+            else parsed.TryGetValue(type,out pattern);
+            return HapticPresentation.Apply(type,pattern,Preset.Value,DirectionalEnabled.Value?side:HapticSide.Center);
         }
         internal bool IsEventEnabled(GameEventType type)
         {
             if(GameEventTypes.IsStar(type))return EventSwitches[type].Value && StarModeFor(type)!=StarFeedbackMode.Disabled;
             if(GameEventTypes.UsesWarningSwitch(type) && !HazardHapticsEnabled.Value)return false;
+            if(GameEventTypes.IsRoundCue(type) && !RoundCuesEnabled.Value)return false;
             ConfigEntry<bool> entry;return EventSwitches.TryGetValue(type,out entry) && entry.Value;
         }
         internal bool ShouldDispatch(GameEventType type)

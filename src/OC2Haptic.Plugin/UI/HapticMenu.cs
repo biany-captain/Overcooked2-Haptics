@@ -12,13 +12,17 @@ namespace OC2Haptic.UI
         private static readonly GameEventType[] Types = { GameEventType.ThrowSuccess, GameEventType.CatchSuccess,
             GameEventType.DeliveryOrdered,GameEventType.DeliveryOutOfOrder,GameEventType.DeliveryUnclassified,
             GameEventType.DeliveryFailure,GameEventType.OrderExpired,GameEventType.ComboLevel2,GameEventType.ComboLevel3,GameEventType.ComboLevel4,
-            GameEventType.BurnWarning,GameEventType.FoodBurned,GameEventType.FireStart,GameEventType.FireReminder,GameEventType.OrderWarning };
+            GameEventType.BurnWarning,GameEventType.FoodBurned,GameEventType.FireStart,GameEventType.FireReminder,GameEventType.OrderWarning,
+            GameEventType.RoundCountdown,GameEventType.RoundCompleted };
         private static readonly string[] Names = { "投掷 · 自动默认关", "接住 · 自动默认关", "成功上菜 · 短震", "乱序成功 · 轻双段", "成功 · 安全降级",
             "真正拒单 · 长拖尾", "订单超时 · 两重击", "Combo ×2 升级", "Combo ×3 升级", "Combo ×4 升级",
-            "烧焦预警 · 候选", "食物烧焦 · 自动默认关", "起火 · 候选", "持续火警 · 候选", "订单临期 · 5秒双短震" };
+            "烧焦预警 · 候选", "食物烧焦 · 自动默认关", "起火 · 候选", "持续火警 · 候选", "订单临期 · 5秒双短震", "关卡倒计时 · 轻短震", "成功结束 · 轻三连" };
         private static readonly GameEventType[] StarTypes={GameEventType.StarMilestone1,GameEventType.StarMilestone2,GameEventType.StarMilestone3,GameEventType.StarMilestone4};
         private static readonly string[] StarNames={"一星","二星","三星","四星"};
-        private const int FeatureRows=3;
+        private const int FeatureRows=5;
+        private static readonly string[] PresetNames={"标准","轻量","仅提醒"};
+        private readonly Func<HapticSide,bool> previewDirection;
+        private bool presetDropdown;
         private const string BottomNote = "菜单打开时只屏蔽当前绑定厨师的操作。\n关卡仍会运行；F6 或右上角 × 关闭菜单。";
         private const string Footer = "绑定需确认保存 · 其他设置即时保存\n手动试震不计入真实游戏事件";
         private readonly UnityEngine.Object owner;
@@ -47,11 +51,12 @@ namespace OC2Haptic.UI
 
         internal HapticMenu(UnityEngine.Object owner, HapticConfig settings, HapticEngine engine,
             Action<string> log, Func<GameEventType,StarFeedbackMode?,bool> previewEvent, Action stopPreviews,RewardSoundPack[] soundPacks,
-            Func<int,bool> connected,Func<int,bool> previewBinding,Func<ControllerBinding,string> applyBinding)
+            Func<int,bool> connected,Func<int,bool> previewBinding,Func<ControllerBinding,string> applyBinding,Func<HapticSide,bool> previewDirection)
         {
             this.owner = owner; this.settings = settings; this.log = log;
             this.previewEvent=previewEvent;this.stopPreviews=stopPreviews;
             this.soundPacks=soundPacks;
+            this.previewDirection=previewDirection;
             state = new HapticMenuState(engine,stopPreviews);
             bindingPanel=new DeviceBindingPanel(settings,connected,previewBinding,applyBinding,stopPreviews,log);
             acquireInput = AcquireInput;
@@ -110,6 +115,7 @@ namespace OC2Haptic.UI
             bool wasOpen = state.IsOpen;
             state.Close();
             packDropdown=false;
+            presetDropdown=false;
             bindingPanel.Close();
             try
             {
@@ -233,7 +239,7 @@ namespace OC2Haptic.UI
             return tab==0?"F10 一键全关 / 全开，保留下方功能偏好。\n日常上菜 / 传菜 / Combo 仅本人；达星 / 拒单 / 超时 / 危险本队共享。\n功能开关只管自动反馈；手动测试仍服从两个总控。"
                 :"一二星仅震动；三星短音，四星音乐可选。\n本队首次达星自动庆祝，无论由谁交付；手动测试仍可用。\n音量跟随游戏主音量 / 音效，相对100%为原声。";
         }
-        private int ContentRows(){return tab==0?bindingPanel.Rows+FeatureRows+Types.Length:2+(packDropdown?soundPacks.Length:0)+StarTypes.Length;}
+        private int ContentRows(){return tab==0?bindingPanel.Rows+FeatureRows+Types.Length+2+(presetDropdown?3:0):2+(packDropdown?soundPacks.Length:0)+StarTypes.Length;}
         private int VisibleRows(){return tab==0?Math.Min(ContentRows(),10):ContentRows();}
         private void DrawEventSettings(float width,float row,bool originalEnabled)
         {
@@ -243,9 +249,28 @@ namespace OC2Haptic.UI
             DrawFeatureSwitch(offset,width,row,"星级庆祝 · 震动",settings.StarHapticsEnabled);
             DrawFeatureSwitch(offset+row,width,row,"星级庆祝 · 音效",settings.StarAudioEnabled);
             DrawFeatureSwitch(offset+2*row,width,row,"危险／订单预警震动",settings.HazardHapticsEnabled);
+            DrawFeatureSwitch(offset+3*row,width,row,"关卡提示 · 默认关闭",settings.RoundCuesEnabled);
+            DrawFeatureSwitch(offset+4*row,width,row,"方向触感 · 实验／默认关闭",settings.DirectionalEnabled);
+            offset+=FeatureRows*row;
+            int selected=(int)settings.Preset.Value;
+            string preset=selected>=0 && selected<PresetNames.Length?PresetNames[selected]:"标准";
+            if(GUI.Button(new Rect(4,offset,width-8,row-8),"震动预设："+preset+(presetDropdown?"  ▲":"  ▼"),buttonStyle))presetDropdown=!presetDropdown;
+            offset+=row;
+            if(presetDropdown)for(int i=0;i<PresetNames.Length;i++)
+            {
+                if(GUI.Button(new Rect(14,offset,width-28,row-8),PresetNames[i],buttonStyle))
+                {settings.Preset.Value=(HapticPreset)i;presetDropdown=false;status="震动预设已切换，原波形配置和音效偏好保留。";}
+                offset+=row;
+            }
+            GUI.Label(new Rect(4,offset,134,row-8),"方向试震",labelStyle);
+            GUI.enabled=originalEnabled && CanPreview();
+            string[] sides={"中","左","右"};float sideWidth=(width-142)/3;
+            for(int i=0;i<3;i++)if(GUI.Button(new Rect(138+i*sideWidth,offset,sideWidth-4,row-8),sides[i],buttonStyle))
+                status=previewDirection((HapticSide)i)?"已安排「"+sides[i]+"」方向比较；普通手柄需实测辨识。":"未播放：请检查总控、设备或等待当前反馈结束。";
+            GUI.enabled=originalEnabled;offset+=row;
             for(int i=0;i<Types.Length;i++)
             {
-                float y=offset+(i+FeatureRows)*row;
+                float y=offset+i*row;
                 GUI.Label(new Rect(4,y,width-112,row-8),Names[i],labelStyle);
                 GUI.enabled=originalEnabled && CanPreview(Types[i]);
                 if(GUI.Button(new Rect(width-96,y,92,row-8),"试震",buttonStyle))Preview(Types[i],Names[i]);
