@@ -202,8 +202,50 @@ internal static class Program
             warningSaved.HazardHapticsEnabled.Value && warningSaved.Star4Selection.Value=="kitchen_rock";
         if(!warningCorrect){failed++;Console.WriteLine("FAIL order warning shares existing persisted hazard switch without muting fire music priority");}
         else Console.WriteLine("PASS order warning shares existing persisted hazard switch without muting fire music priority");
-        Console.WriteLine("RESULT " + (content.Length+17 - failed) + "/" + (content.Length+17) + " config migration passed");
+        if(!PairedBinding(root)){failed++;Console.WriteLine("FAIL binding menu publishes only a complete saved pair and preserves preferences");}
+        else Console.WriteLine("PASS binding menu publishes only a complete saved pair and preserves preferences");
+        if(!BindingWriteFailure(root)){failed++;Console.WriteLine("FAIL binding locked-file save restores memory without notification");}
+        else Console.WriteLine("PASS binding locked-file save restores memory without notification");
+        if(!InvalidBinding(root)){failed++;Console.WriteLine("FAIL binding partial and out-of-range commits do not alter saved configuration");}
+        else Console.WriteLine("PASS binding partial and out-of-range commits do not alter saved configuration");
+        Console.WriteLine("RESULT " + (content.Length+20 - failed) + "/" + (content.Length+20) + " config migration passed");
         return failed == 0 ? 0 : 1;
+    }
+    private static bool PairedBinding(string root)
+    {
+        string path=Path.Combine(root,"paired-binding.cfg");
+        File.WriteAllText(path,"[Devices]\nLocalGamePadSlot = 0\nXInputIndex = 0\n[General]\nMasterIntensity = 0.42\n[StarFeedback]\nStar4Selection = kitchen_rock\nSoundVolume = 0.37\n");
+        var file=new ConfigFile(path,false);var settings=new HapticConfig(file);int notifications=0;bool complete=true;
+        EventHandler handler=delegate(object sender,EventArgs e){notifications++;complete=complete && sender==settings && settings.LocalPadSlot.Value==3 && settings.XInputIndex.Value==2;};
+        settings.WatchOutputChanges(handler);
+        bool result=settings.ApplyBinding(new ControllerBinding(3,2));settings.UnwatchOutputChanges(handler);
+        var loaded=new HapticConfig(new ConfigFile(path,false));
+        bool ok=result && notifications==1 && complete && loaded.LocalPadSlot.Value==3 && loaded.XInputIndex.Value==2 &&
+            loaded.Intensity==.42f && loaded.SoundVolume.Value==.37f && loaded.Star4Selection.Value=="kitchen_rock";
+        settings.ApplyBinding(new ControllerBinding(-1,-1));
+        loaded=new HapticConfig(new ConfigFile(path,false));
+        ok=ok && notifications==1 && loaded.LocalPadSlot.Value==-1 && loaded.XInputIndex.Value==-1;
+        int external=0;object externalSender=null;EventHandler individual=(sender,e)=>{external++;externalSender=sender;};
+        settings.WatchOutputChanges(individual);settings.XInputIndex.Value=1;settings.UnwatchOutputChanges(individual);
+        return ok && external==1 && externalSender==settings.XInputIndex;
+    }
+    private static bool BindingWriteFailure(string root)
+    {
+        string path=Path.Combine(root,"binding-locked.cfg");File.WriteAllText(path,"[Devices]\nLocalGamePadSlot = 0\nXInputIndex = 0\n");
+        var file=new ConfigFile(path,false);var settings=new HapticConfig(file);int notifications=0;
+        settings.WatchOutputChanges((sender,e)=>notifications++);string before=File.ReadAllText(path);bool threw=false,autoSave=file.SaveOnConfigSet;
+        using(var locked=new FileStream(path,FileMode.Open,FileAccess.Read,FileShare.None))
+        {try{settings.ApplyBinding(new ControllerBinding(2,1));}catch(IOException){threw=true;}}
+        return threw && settings.LocalPadSlot.Value==0 && settings.XInputIndex.Value==0 && notifications==0 &&
+            file.SaveOnConfigSet==autoSave && File.ReadAllText(path)==before;
+    }
+    private static bool InvalidBinding(string root)
+    {
+        string path=Path.Combine(root,"binding-invalid.cfg");var settings=new HapticConfig(new ConfigFile(path,false));
+        string before=File.ReadAllText(path);int rejected=0;
+        foreach(var binding in new[]{new ControllerBinding(-1,0),new ControllerBinding(0,-1),new ControllerBinding(15,0),new ControllerBinding(0,4),new ControllerBinding(-2,-1)})
+            try{settings.ApplyBinding(binding);}catch(ArgumentException){rejected++;}
+        return rejected==5 && settings.LocalPadSlot.Value==-1 && settings.XInputIndex.Value==-1 && File.ReadAllText(path)==before;
     }
     private static bool HasSetting(string path,string section,string key)
     {

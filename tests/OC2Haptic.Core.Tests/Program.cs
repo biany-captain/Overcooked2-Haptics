@@ -72,6 +72,7 @@ internal static class Program
         HazardTests.Add(tests);
         OrderWarningTests.Add(tests);
         CatchSourceTests.Add(tests);
+        MenuBindingTests.Add(tests);
         PersonalDeliveryTests.Add(tests);
         int failed = 0;
         int run = 0;

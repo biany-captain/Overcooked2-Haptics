@@ -25,11 +25,15 @@ namespace OC2Haptic.Config
         private readonly Dictionary<GameEventType, HapticPattern> parsed = new Dictionary<GameEventType, HapticPattern>();
         private readonly List<Action<EventHandler, bool>> watchers = new List<Action<EventHandler, bool>>();
         private readonly Action<string> migrationLog;
+        private readonly ConfigFile file;
+        private bool settingBinding;
+        private event EventHandler bindingChanged;
         private HapticPattern tailPattern;
         internal string InvalidPatterns { get; private set; }
 
         internal HapticConfig(ConfigFile config,Action<string> migrationLog=null)
         {
+            file=config;
             this.migrationLog=migrationLog;
             var legacyEnabled=config.Bind("General","Enabled",true,"Retired combined output switch.");
             var legacyMode=config.Bind("StarFeedback","Mode",StarFeedbackMode.HapticsAndAudio,"Retired star output mode.");
@@ -44,10 +48,11 @@ namespace OC2Haptic.Config
                 new ConfigDescription("Haptic motor multiplier, independent of audio gain.", new AcceptableValueRange<float>(0, 1))));
             DebugLogEvents = config.Bind("General", "DebugLogEvents", false, "Log real event routing, classification and reward decisions.");
             ScoreSourceProbe = config.Bind("Diagnostics", "ScoreSourceProbe", false, "Detailed read-only before/payload/after diagnostics; capture required by rewards remains active independently.");
-            XInputIndex = Output(config.Bind("Devices", "XInputIndex", -1,
+            XInputIndex = BindingOutput(config.Bind("Devices", "XInputIndex", -1,
                 new ConfigDescription("Explicit Windows output slot, -1 unbound.", new AcceptableValueRange<int>(-1, 3))));
-            LocalPadSlot = Output(config.Bind("Devices", "LocalGamePadSlot", -1,
+            LocalPadSlot = BindingOutput(config.Bind("Devices", "LocalGamePadSlot", -1,
                 new ConfigDescription("Actual game pad number, independent of XInput. -1 unbound.", new AcceptableValueRange<int>(-1, 14))));
+            watchers.Add(delegate(EventHandler callback,bool attach){if(attach)bindingChanged+=callback;else bindingChanged-=callback;});
             var legacySuccess=config.Bind("Events","DeliverySuccess",true,"Legacy coarse success preference.");
             var comboEnabled=Output(config.Bind("Combo","Enabled",true,"Verified upgrade feedback only; ordinary success remains independent."));
             var starsEnabled=config.Bind("Stars","Enabled",true,"Retired combined star switch; migrates to two feature channels.");
@@ -104,6 +109,35 @@ namespace OC2Haptic.Config
             ToggleKey = config.Bind("Hotkeys", "ToggleMod", KeyCode.F10, "All-off if either channel is on; all-on when both are off. F6 channel switches remain independent.");
             RefreshPatterns();
             config.Save();
+        }
+
+        private ConfigEntry<int> BindingOutput(ConfigEntry<int> entry)
+        {
+            entry.SettingChanged+=delegate(object sender,EventArgs args){if(!settingBinding && bindingChanged!=null)bindingChanged(sender,args);};
+            return entry;
+        }
+        // Only this plugin's binding notifications are batched. Other ConfigFile
+        // subscribers can still observe individual entry changes.
+        internal bool ApplyBinding(ControllerBinding binding)
+        {
+            bool unbound=binding.LocalPad==-1 && binding.XInputIndex==-1;
+            if(!unbound && (binding.LocalPad<0 || binding.LocalPad>14 || binding.XInputIndex<0 || binding.XInputIndex>3))
+                throw new ArgumentException("Binding must be a complete pair or fully unbound.","binding");
+            int oldPad=LocalPadSlot.Value,oldOutput=XInputIndex.Value;
+            if(oldPad==binding.LocalPad && oldOutput==binding.XInputIndex)return false;
+            bool autoSave=file.SaveOnConfigSet,saved=false;settingBinding=true;file.SaveOnConfigSet=false;
+            try
+            {
+                LocalPadSlot.Value=binding.LocalPad;XInputIndex.Value=binding.XInputIndex;
+                file.Save();saved=true;
+            }
+            finally
+            {
+                try{if(!saved){LocalPadSlot.Value=oldPad;XInputIndex.Value=oldOutput;}}
+                finally{settingBinding=false;file.SaveOnConfigSet=autoSave;}
+            }
+            if(bindingChanged!=null)bindingChanged(this,EventArgs.Empty);
+            return true;
         }
 
         private ConfigEntry<T> Output<T>(ConfigEntry<T> entry)
