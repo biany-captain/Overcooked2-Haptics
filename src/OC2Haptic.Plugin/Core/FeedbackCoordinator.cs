@@ -12,6 +12,8 @@ namespace OC2Haptic.Core
         private readonly State[] states={new State(),new State(),new State(),new State(),new State()};
         private readonly Dictionary<string,double> sounds=new Dictionary<string,double>();
         private bool starHapticsEnabled=true,starAudioEnabled=true,hazardHapticsEnabled=true;
+        private int bindingPreviewIndex=-1;
+        private string bindingPreviewKey;
         public string LastDropReason {get;private set;}
         public FeedbackCoordinator(HapticEngine engine,RewardOutput rewards,OutputDeviceRegistry devices=null,Func<int,OutputDevice> describeDevice=null)
         {this.engine=engine;this.rewards=rewards;this.devices=devices??new OutputDeviceRegistry();
@@ -27,7 +29,20 @@ namespace OC2Haptic.Core
             return EmitCore(EventRouter.Resolve(e,binding),e.EventType,key??f.Key(e),e.EntityIdentity,pattern,now,intensity,volume,null,false);
         }
         public bool Preview(GameEventType type,int index,string key,HapticPattern pattern,double now,float intensity,float volume,StarFeedbackMode? mode)
-        {return EmitCore(index,type,key,int.MinValue,pattern,now,intensity,volume,mode,true);}
+        {return Preview(type,index,key,pattern,now,intensity,volume,mode,false);}
+        public bool Preview(GameEventType type,int index,string key,HapticPattern pattern,double now,float intensity,float volume,StarFeedbackMode? mode,bool bindingTest)
+        {
+            if(bindingPreviewIndex>=0 && engine.IsPlaying(bindingPreviewIndex,bindingPreviewKey,now))
+            {
+                State previous=states[bindingPreviewIndex];Accrue(previous,now);
+                engine.Cancel(bindingPreviewIndex);previous.Active=null;
+            }
+            bindingPreviewIndex=-1;bindingPreviewKey=null;
+            bool accepted=EmitCore(index,type,key,int.MinValue,pattern,now,intensity,volume,mode,true);
+            if(bindingTest && accepted && index>=0 && index<4 && engine.IsPlaying(index,key,now))
+            {bindingPreviewIndex=index;bindingPreviewKey=key;}
+            return accepted;
+        }
         private bool EmitCore(int index,GameEventType type,string key,int entity,HapticPattern pattern,double now,float intensity,float volume,StarFeedbackMode? preview,bool manual)
         {
             LastDropReason="";
@@ -143,7 +158,7 @@ namespace OC2Haptic.Core
             {State state=states[index];Accrue(state,now);if(state.Active!=null && state.Active.Type==type && state.Active.Entity==entity){engine.Cancel(index);state.Active=null;}}
         }
         public void Stop(double now)
-        {foreach(var state in states){Accrue(state,now);state.Active=null;}rewards.Stop();}
+        {foreach(var state in states){Accrue(state,now);state.Active=null;}bindingPreviewIndex=-1;bindingPreviewKey=null;rewards.Stop();}
         public void Reset(double now)
         {
             Stop(now);foreach(var state in states){state.Keys.Clear();state.Cooldowns.Clear();state.History.Clear();}

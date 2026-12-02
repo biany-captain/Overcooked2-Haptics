@@ -590,6 +590,7 @@ namespace OC2Haptic
         private bool PreviewEvent(GameEventType type,StarFeedbackMode? previewMode)
         {
             if(!ready || !settings.AnyOutputEnabled || (!focused && settings.RespectGameFocus.Value))return false;
+            if(menu!=null)menu.InvalidateBindingPreview();
             manualPreview=true;
             try
             {
@@ -603,7 +604,7 @@ namespace OC2Haptic
         {
             if(!ready || menu==null || !menu.IsOpen || !focused || !settings.HapticsEnabled.Value || settings.Intensity<=0 || !backend.IsConnected(index))return false;
             return coordinator.Preview(GameEventType.TestPulse,index,"binding-preview:"+(++previewSequence),EventFeedback.For(GameEventType.TestPulse).Pattern,
-                clock.Elapsed.TotalMilliseconds,settings.Intensity,0,StarFeedbackMode.HapticsOnly);
+                clock.Elapsed.TotalMilliseconds,settings.Intensity,0,StarFeedbackMode.HapticsOnly,bindingTest:true);
         }
         private string ApplyMenuBinding(ControllerBinding binding)
         {
@@ -616,8 +617,8 @@ namespace OC2Haptic
             }
             StopOutput();
             try{settings.ApplyBinding(binding);}
-            catch(IOException error){Logger.LogError("Binding save failed; memory binding restored: "+error);return "无法写入配置，原绑定已保留。请处理文件占用后重试。";}
-            catch(UnauthorizedAccessException error){Logger.LogError("Binding save failed; memory binding restored: "+error);return "没有写入配置的权限，原绑定已保留。";}
+            catch(IOException error){Logger.LogError("Binding save failed; memory binding restored: "+error);return "写入失败，当前会话的原绑定已恢复。请检查配置文件、占用和磁盘后重试。";}
+            catch(UnauthorizedAccessException error){Logger.LogError("Binding save failed; memory binding restored: "+error);return "没有写入配置的权限，当前会话的原绑定已恢复。";}
             menu.Update();return null;
         }
 

@@ -26,9 +26,22 @@ internal static class CoordinatorTests
         tests.Add("feature switches audio-only team dedup never restores star motors", FeatureTeamAudio);
         tests.Add("v17 exhausted negative budget cannot block immediate celebration stop", BudgetAudioStop);
         tests.Add("shared expiry semantic dedup preserves later music but distinct orders still interrupt", ExpiryIdentity);
+        tests.Add("binding audition stops before another manual preview on a different output", BindingAudition);
     }
     private static GameEvent E(GameEventType type,double at,int pad=0,int entity=1)
     {return new GameEvent(type,EventScope.LocalTeam,at,pad,pad,entity,true,false,EventConfidence.ConfirmedState,"fixture",0,0);}
+    private static void BindingAudition()
+    {
+        var rig=new Rig();var test=EventFeedback.For(GameEventType.TestPulse).Pattern;
+        Check(rig.Coordinator.Preview(GameEventType.TestPulse,1,"binding",test,0,1,1,null,bindingTest:true));rig.Engine.Tick(0);
+        Check(rig.Motors.Right[1]>0);
+        Check(rig.Coordinator.Preview(GameEventType.DeliveryOrdered,0,"ordinary",EventFeedback.For(GameEventType.DeliveryOrdered).Pattern,20,1,1,null));
+        rig.Engine.Tick(20);Check(rig.Motors.Right[1]==0 && rig.Motors.Right[0]>0);
+        rig=new Rig();Check(rig.Coordinator.Preview(GameEventType.TestPulse,1,"binding",test,0,1,1,null,bindingTest:true));
+        Check(rig.Emit(E(GameEventType.FireStart,10,pad:1),"unrelated-fire",10,output:1));
+        Check(rig.Coordinator.Preview(GameEventType.DeliveryOrdered,0,"ordinary",EventFeedback.For(GameEventType.DeliveryOrdered).Pattern,20,1,1,null));
+        rig.Engine.Tick(20);Check(rig.Motors.Left[1]>0 && rig.Motors.Right[0]>0);
+    }
     private static HapticPattern Pulse(int ms){return new HapticPattern(new HapticSegment(.3f,.2f,ms));}
     private static void Check(bool b){V16Tests.Check(b);}
     private sealed class Motors:IControllerRumbleBackend
