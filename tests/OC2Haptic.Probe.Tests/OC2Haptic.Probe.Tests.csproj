@@ -9,6 +9,8 @@
     <Compile Include="../../src/OC2Haptic.Plugin/Core/ScoreThresholds.cs" Link="ScoreThresholds.cs" />
     <Compile Include="../../src/OC2Haptic.Plugin/GameEvents/ScoreSourceProbe.cs" Link="ScoreSourceProbe.cs" />
     <Compile Include="../../src/OC2Haptic.Plugin/GameEvents/ScoreProbeMetadata.cs" Link="ScoreProbeMetadata.cs" />
+    <Compile Include="../../src/OC2Haptic.Plugin/GameEvents/CatchMessageReader.cs" Link="CatchMessageReader.cs" />
+    <Reference Include="Mono.Cecil"><HintPath>$(GameRoot)/BepInEx/core/Mono.Cecil.dll</HintPath></Reference>
     <Reference Include="Assembly-CSharp"><HintPath>$(GameRoot)/Overcooked2_Data/Managed/Assembly-CSharp.dll</HintPath></Reference>
     <Reference Include="UnityEngine"><HintPath>$(GameRoot)/Overcooked2_Data/Managed/UnityEngine.dll</HintPath></Reference>
     <Reference Include="UnityEngine.CoreModule"><HintPath>$(GameRoot)/Overcooked2_Data/Managed/UnityEngine.CoreModule.dll</HintPath></Reference>

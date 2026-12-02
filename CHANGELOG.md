@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.6.6-alpha — 2026-12-02 · native client catch confirmation
+
+- Complete the existing personal CatchSuccess event through the pinned client InputEventMessage.Catch applied-state path. Require a nonzero opaque entity identity; reject other messages/events. No flight/carry timing inference.
+- Install exactly one source: pinned client preferred, original server callback retained as fallback. Preserve defaultfalse, existing waveform/cooldown/budget/masters and all star/music/order-warning behavior.
+- Core161/161, config21/21, actual message/API15/15, target0warnings/errors. Test-only metadata checks use Mono.Cecil already supplied by local BepInEx; no new runtime dependency. Native acceptance and earlier tests are deferred at the user's request.
+
 ## 0.6.5-alpha — 2026-12-01 · five-second order warning
 
 - Add the user-approved one-shot5s warning: high channel0.35×80ms,80ms gap,80ms; existing master intensity, team-shared through explicit local binding. At least2s across orders, dropped rather than queued, no audio/music interruption.

@@ -23,6 +23,8 @@ internal static class Program
             { "actual local placement sends the typed chef and station request", PersonalPlacementSignature },
             { "failed kitchen observation never reads unsent stale Unity station or success fields", FailedKitchenObservation }
             ,{ "order warning reads registered team HUD lifetime without independent timer", OrderWarningSignatures }
+            ,{ "catch message reader rejects unrelated events and zero item identity", CatchMessages }
+            ,{ "native catch confirmation follows handling and enters the client catch branch", CatchConfirmationContract }
         };
         int failed = 0;
         foreach (var test in tests)
@@ -43,6 +45,51 @@ internal static class Program
             var getter=type.GetProperty("MixerControlName",flags).GetGetMethod(true);
             byte[] body=getter.GetMethodBody().GetILAsByteArray();
             Check(body.Length==6 && body[0]==0x72 && body[5]==0x2a && getter.Module.ResolveString(BitConverter.ToInt32(body,1))==name);
+        }
+    }
+    private static void CatchMessages()
+    {
+        int item;
+        Check(!CatchMessageReader.TryRead(null,out item) && item==0);
+        Check(!CatchMessageReader.TryRead(new ChefCarryMessage(),out item) && item==0);
+        foreach(InputEventMessage.InputEventType type in Enum.GetValues(typeof(InputEventMessage.InputEventType)))
+        {
+            var message=new InputEventMessage(type){entityId=123};
+            Check(CatchMessageReader.TryRead(message,out item)==(type==InputEventMessage.InputEventType.Catch));
+            Check(item==(type==InputEventMessage.InputEventType.Catch?123:0));
+        }
+        Check(!CatchMessageReader.TryRead(new InputEventMessage(InputEventMessage.InputEventType.Catch),out item) && item==0);
+        Check(!CatchMessageReader.TryRead(new InputEventMessage((InputEventMessage.InputEventType)255){entityId=123},out item) && item==0);
+        Check(CatchMessageReader.TryRead(new InputEventMessage(InputEventMessage.InputEventType.Catch){entityId=uint.MaxValue},out item) && item==-1);
+    }
+    private static void CatchConfirmationContract()
+    {
+        using(var assembly=Mono.Cecil.AssemblyDefinition.ReadAssembly(typeof(PlayerControls).Assembly.Location))
+        {
+            Check(assembly.MainModule.Mvid==new Guid("114d606a-29d5-472c-8ebe-c2c20fbe3be3"));
+            var server=assembly.MainModule.GetType("ServerPlayerControlsImpl_Default");
+            Mono.Cecil.MethodDefinition update=null;
+            foreach(var method in server.Methods)if(method.Name=="Update_Catch")update=method;
+            int handle=-1,create=-1,send=-1;
+            var instructions=update.Body.Instructions;
+            for(int i=0;i<instructions.Count;i++)
+            {
+                var call=instructions[i].Operand as Mono.Cecil.MethodReference;if(call==null)continue;
+                if(call.DeclaringType.Name=="IHandleCatch" && call.Name=="HandleCatch")handle=i;
+                if(call.DeclaringType.Name=="InputEventMessage" && call.Name==".ctor")
+                {create=i;Check(instructions[i-1].OpCode.Code==Mono.Cecil.Cil.Code.Ldc_I4_2);}
+                if(call.Name=="SendServerEvent")send=i;
+            }
+            Check(handle>=0 && create>handle && send>create && (int)InputEventMessage.InputEventType.Catch==2);
+            var client=assembly.MainModule.GetType("ClientPlayerControlsImpl_Default");
+            Mono.Cecil.MethodDefinition apply=null;
+            foreach(var method in client.Methods)if(method.Name=="ApplyServerEvent")apply=method;
+            Mono.Cecil.Cil.Instruction target=null;
+            foreach(var instruction in apply.Body.Instructions)
+                if(instruction.OpCode.Code==Mono.Cecil.Cil.Code.Switch)target=((Mono.Cecil.Cil.Instruction[])instruction.Operand)[2];
+            Check(target!=null && target.Next!=null);
+            var catchCall=target.Next.Operand as Mono.Cecil.MethodReference;
+            Check(catchCall!=null && catchCall.Name=="DoCatch" && catchCall.DeclaringType.Name=="ClientPlayerControlsImpl_Default");
         }
     }
     private static void OrderWarningSignatures()

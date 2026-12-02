@@ -15,7 +15,7 @@ using UnityEngine.SceneManagement;
 
 namespace OC2Haptic
 {
-    [BepInPlugin("dev.oc2haptic.feedback", "OC2 Haptic", "0.6.5")]
+    [BepInPlugin("dev.oc2haptic.feedback", "OC2 Haptic", "0.6.6")]
     [BepInProcess("Overcooked2.exe")]
     public sealed class HapticPlugin : BaseUnityPlugin
     {
@@ -91,7 +91,7 @@ namespace OC2Haptic
                 menu = new HapticMenu(this, settings, engine, message => Logger.LogInfo(message),PreviewEvent,StopOutput,rewardAudio.Packs);
                 settings.WatchOutputChanges(OnOutputSettingsChanged);
                 ready = true;
-                Logger.LogInfo("OC2Haptic initialized | 0.6.5-alpha five-second order warning; persistent BGM/audio diagnostics retained | x86/net35 | F6 / F10");
+                Logger.LogInfo("OC2Haptic initialized | 0.6.6-alpha confirmed client catch; order warning and BGM/audio diagnostics retained | x86/net35 | F6 / F10");
                 Logger.LogInfo("Explicit binding required: Devices.XInputIndex and Devices.LocalGamePadSlot default to -1. No slot is guessed.");
             }
             catch (Exception error) { Logger.LogError("OC2 Haptic disabled during initialization: " + error); }
@@ -209,9 +209,12 @@ namespace OC2Haptic
 
         internal void ObserveCatch(Component chef, GameObject item)
         {
-            if (!ready || faultedEvents[(int)GameEventType.CatchSuccess]) return;
-            GameEvent gameEvent = PlayerResolver.FromChef(chef, item.GetInstanceID(), GameEventType.CatchSuccess,
-                clock.Elapsed.TotalMilliseconds, "ServerAttachmentCatcher.HandleCatch");
+            if(item!=null)ObserveCatch(chef,item.GetInstanceID(),"ServerAttachmentCatcher.HandleCatch");
+        }
+        internal void ObserveCatch(Component chef,int item,string source)
+        {
+            if (!ready || faultedEvents[(int)GameEventType.CatchSuccess] || item==0) return;
+            GameEvent gameEvent = PlayerResolver.FromChef(chef,item,GameEventType.CatchSuccess,clock.Elapsed.TotalMilliseconds,source);
             if (gameEvent == null) { LogUnresolved(GameEventType.CatchSuccess, "local chef identity unavailable"); return; }
             Dispatch(gameEvent);
         }

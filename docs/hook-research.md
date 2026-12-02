@@ -1,5 +1,9 @@
 # Hook research — 2026-11-21
 
+## Client catch update — 2026-12-02 (0.6.6)
+
+The pinned build sends InputEventMessage.Catch after ServerPlayerControlsImpl_Default.Update_Catch calls HandleCatch, carrying the caught network entity ID. The client ApplyServerEvent Catch branch calls DoCatch. This replaces the initial carry/tracking inference proposal: use a confirmed client postfix, with the old server hook retained as an exclusive fallback. Personal chef routing, default-off, waveform and coordinator remain. Guest/host native execution is still unverified. See design-client-catch.md; the historical server-only description below is preserved as earlier evidence.
+
 ## Stage C local inspection / implementation (0.2)
 
 - Catch: `void ServerAttachmentCatcher.HandleCatch(ICatchable,Vector2)`. Local IL calls `m_carrier.CarryItem(catchable.AccessGameObject())` before returning. Postfix additionally checks the public `InspectCarriedItem()` equals that exact object. Requires chef PlayerControls/PlayerIDProvider and matching bound pad; other catcher types (pot/counter) are not patched. Local/host coverage is a candidate; guest clients remain unverified.

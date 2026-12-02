@@ -34,7 +34,8 @@ foreach($file in @('test-report-0.4.md','test-report-0.4.1.md','design-ultra-v3.
     'test-report-0.6.2.md','design-team-stars.md','batch-test-0.6.3.md','review-shared-team-feedback.md',
     'test-report-0.6.3.md','investigation-four-star-audio.md','review-persistent-bgm.md','batch-test-0.6.4.md',
     'implementation-status.md','distribution-policy.md','review-distribution.md','design-order-warning-draft.md',
-    'test-report-0.6.4.md','test-report-0.6.5.md','batch-test-0.6.5.md','review-order-warning.md')) {
+    'test-report-0.6.4.md','test-report-0.6.5.md','batch-test-0.6.5.md','review-order-warning.md',
+    'design-client-catch.md','batch-test-0.6.6.md','review-client-catch.md')) {
     Copy-Item -LiteralPath (Join-Path $projectRoot ('docs\'+$file)) -Destination $docsDir
 }
 if (Test-Path -LiteralPath $evidenceDir) { Copy-OC2DistributableTree -Source $evidenceDir -Destination (Join-Path $docsDir 'evidence') }
