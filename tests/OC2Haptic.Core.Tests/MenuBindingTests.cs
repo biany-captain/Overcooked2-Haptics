@@ -12,6 +12,7 @@ internal static class MenuBindingTests
         tests.Add("binding hotplug and actor replacement retire preview without replay", ChangedSources);
         tests.Add("binding unbound commit needs no output and partial pair cannot save", Unbound);
         tests.Add("binding preview invalidation keeps selection but revokes save", Invalidation);
+        tests.Add("binding late preview cannot confirm a replaced source under the same pad", LatePreview);
     }
     private static void Check(bool value){if(!value)throw new Exception("Binding contract failed");}
     private static PersonalActor Actor(int chef,int player,int pad,int team=0,bool local=true,bool keyboard=false)
@@ -35,28 +36,28 @@ internal static class MenuBindingTests
         draft.Refresh(new[]{P(0)},new[]{0});Check(draft.Selected.LocalPad==-1 && draft.Selected.XInputIndex==-1);
         draft=new MenuBindingDraft(new ControllerBinding(2,3));draft.Refresh(new[]{P(0)},new[]{0});
         Check(draft.Selected.LocalPad==2 && draft.Selected.XInputIndex==3 && !draft.CanSave);
-        draft.RecordPreview(draft.Selected,true);Check(!draft.CanSave);
+        draft.RecordPreview(draft.BeginPreview(),true);Check(!draft.CanSave);
     }
     private static void Preview()
     {
         var draft=new MenuBindingDraft(new ControllerBinding(-1,-1));draft.Refresh(new[]{P(0),P(1)},new[]{0,1});
         draft.SelectPad(0);draft.SelectOutput(0);Check(!draft.CanSave);
-        draft.RecordPreview(draft.Selected,false);Check(!draft.CanSave);
-        draft.RecordPreview(draft.Selected,true);Check(draft.CanSave);
-        var attempted=draft.Selected;draft.SelectOutput(1);Check(!draft.CanSave);
+        draft.RecordPreview(draft.BeginPreview(),false);Check(!draft.CanSave);
+        draft.RecordPreview(draft.BeginPreview(),true);Check(draft.CanSave);
+        var attempted=draft.BeginPreview();draft.SelectOutput(1);Check(!draft.CanSave);
         draft.RecordPreview(attempted,true);Check(!draft.CanSave);
-        draft.RecordPreview(draft.Selected,true);Check(draft.CanSave);
+        draft.RecordPreview(draft.BeginPreview(),true);Check(draft.CanSave);
         draft.SelectPad(1);Check(!draft.CanSave);
     }
     private static void ChangedSources()
     {
         var draft=new MenuBindingDraft(new ControllerBinding(0,0));draft.Refresh(new[]{P(0)},new[]{0});
-        draft.RecordPreview(draft.Selected,true);Check(draft.CanSave);
+        draft.RecordPreview(draft.BeginPreview(),true);Check(draft.CanSave);
         draft.Refresh(new[]{P(0),P(1)},new[]{0,1});Check(draft.CanSave);
         draft.Refresh(new[]{P(0)},new int[0]);Check(!draft.CanSave);
         draft.Refresh(new[]{P(0)},new[]{0});Check(!draft.CanSave);
-        draft.RecordPreview(draft.Selected,true);draft.Refresh(new[]{P(0,"newchef")},new[]{0});Check(!draft.CanSave);
-        draft.RecordPreview(draft.Selected,true);draft.Refresh(new BindingPadChoice[0],new[]{0});Check(!draft.CanSave);
+        draft.RecordPreview(draft.BeginPreview(),true);draft.Refresh(new[]{P(0,"newchef")},new[]{0});Check(!draft.CanSave);
+        draft.RecordPreview(draft.BeginPreview(),true);draft.Refresh(new BindingPadChoice[0],new[]{0});Check(!draft.CanSave);
         draft.Refresh(new[]{P(0,"newchef")},new[]{0});Check(!draft.CanSave);
     }
     private static void Unbound()
@@ -70,7 +71,13 @@ internal static class MenuBindingTests
     private static void Invalidation()
     {
         var draft=new MenuBindingDraft(new ControllerBinding(0,0));draft.Refresh(new[]{P(0)},new[]{0});
-        draft.RecordPreview(draft.Selected,true);draft.InvalidatePreview();
+        draft.RecordPreview(draft.BeginPreview(),true);draft.InvalidatePreview();
         Check(!draft.CanSave && draft.Selected.LocalPad==0 && draft.Selected.XInputIndex==0);
+    }
+    private static void LatePreview()
+    {
+        var draft=new MenuBindingDraft(new ControllerBinding(0,0));draft.Refresh(new[]{P(0)},new[]{0});
+        var attempt=draft.BeginPreview();draft.Refresh(new[]{P(0,"replacement")},new[]{0});
+        draft.RecordPreview(attempt,true);Check(!draft.CanSave);
     }
 }

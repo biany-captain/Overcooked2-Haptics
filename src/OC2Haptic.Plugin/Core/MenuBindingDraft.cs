@@ -4,6 +4,12 @@ using System.Globalization;
 
 namespace OC2Haptic.Core
 {
+    public struct BindingPreviewStamp
+    {
+        public readonly ControllerBinding Binding;
+        internal readonly int Revision;
+        internal BindingPreviewStamp(ControllerBinding binding,int revision){Binding=binding;Revision=revision;}
+    }
     public sealed class BindingPadChoice
     {
         public readonly int Pad;
@@ -44,6 +50,7 @@ namespace OC2Haptic.Core
         private readonly HashSet<int> outputs=new HashSet<int>();
         private ControllerBinding selected;
         private bool previewed;
+        private int revision;
         public MenuBindingDraft(ControllerBinding current){selected=current;}
         public ControllerBinding Selected {get{return selected;}}
         public bool IsUnbound {get{return selected.LocalPad==-1 && selected.XInputIndex==-1;}}
@@ -56,7 +63,7 @@ namespace OC2Haptic.Core
             pads.Clear();foreach(var choice in choices)if(choice.Pad>=0 && choice.Pad<15 && !string.IsNullOrEmpty(choice.Identity))pads[choice.Pad]=choice.Identity;
             outputs.Clear();foreach(int index in connected)if(index>=0 && index<4)outputs.Add(index);
             pads.TryGetValue(selected.LocalPad,out after);
-            if(before!=after || wasConnected!=outputs.Contains(selected.XInputIndex))previewed=false;
+            if(before!=after || wasConnected!=outputs.Contains(selected.XInputIndex))InvalidatePreview();
         }
         public void SelectPad(int pad)
         {Select(pad==-1?new ControllerBinding(-1,-1):new ControllerBinding(pad,selected.XInputIndex));}
@@ -65,10 +72,11 @@ namespace OC2Haptic.Core
         private void Select(ControllerBinding value)
         {
             if(value.LocalPad==selected.LocalPad && value.XInputIndex==selected.XInputIndex)return;
-            selected=value;previewed=false;
+            selected=value;InvalidatePreview();
         }
-        public void RecordPreview(ControllerBinding attempted,bool accepted)
-        {previewed=accepted && CanPreview && pads.ContainsKey(selected.LocalPad) && attempted.LocalPad==selected.LocalPad && attempted.XInputIndex==selected.XInputIndex;}
-        public void InvalidatePreview(){previewed=false;}
+        public BindingPreviewStamp BeginPreview(){return new BindingPreviewStamp(selected,revision);}
+        public void RecordPreview(BindingPreviewStamp attempted,bool accepted)
+        {previewed=accepted && attempted.Revision==revision && CanPreview && pads.ContainsKey(selected.LocalPad) && attempted.Binding.LocalPad==selected.LocalPad && attempted.Binding.XInputIndex==selected.XInputIndex;}
+        public void InvalidatePreview(){previewed=false;revision++;}
     }
 }

@@ -20,10 +20,11 @@ namespace OC2Haptic.UI
         private static readonly string[] StarNames={"一星","二星","三星","四星"};
         private const int FeatureRows=3;
         private const string BottomNote = "菜单打开时只屏蔽当前绑定厨师的操作。\n关卡仍会运行；F6 或右上角 × 关闭菜单。";
-        private const string Footer = "修改即时保存  ·  手动试震不计入真实游戏事件";
+        private const string Footer = "绑定需确认保存 · 其他设置即时保存\n手动试震不计入真实游戏事件";
         private readonly UnityEngine.Object owner;
         private readonly HapticConfig settings;
         private readonly HapticMenuState state;
+        private readonly DeviceBindingPanel bindingPanel;
         private readonly Action<string> log;
         private readonly Func<GameEventType,StarFeedbackMode?,bool> previewEvent;
         private readonly Action stopPreviews;
@@ -45,12 +46,14 @@ namespace OC2Haptic.UI
         private string status = "点击试震，可直接比较现有触觉节奏。";
 
         internal HapticMenu(UnityEngine.Object owner, HapticConfig settings, HapticEngine engine,
-            Action<string> log, Func<GameEventType,StarFeedbackMode?,bool> previewEvent, Action stopPreviews,RewardSoundPack[] soundPacks)
+            Action<string> log, Func<GameEventType,StarFeedbackMode?,bool> previewEvent, Action stopPreviews,RewardSoundPack[] soundPacks,
+            Func<int,bool> connected,Func<int,bool> previewBinding,Func<ControllerBinding,string> applyBinding)
         {
             this.owner = owner; this.settings = settings; this.log = log;
             this.previewEvent=previewEvent;this.stopPreviews=stopPreviews;
             this.soundPacks=soundPacks;
             state = new HapticMenuState(engine,stopPreviews);
+            bindingPanel=new DeviceBindingPanel(settings,connected,previewBinding,applyBinding,stopPreviews,log);
             acquireInput = AcquireInput;
         }
 
@@ -71,6 +74,7 @@ namespace OC2Haptic.UI
         internal void Update()
         {
             if (!state.IsOpen) return;
+            bindingPanel.Update();
             Cursor.lockState = CursorLockMode.None;
             Cursor.visible = true;
             eligible.Clear();
@@ -106,6 +110,7 @@ namespace OC2Haptic.UI
             bool wasOpen = state.IsOpen;
             state.Close();
             packDropdown=false;
+            bindingPanel.Close();
             try
             {
                 inputs.Clear();
@@ -197,7 +202,7 @@ namespace OC2Haptic.UI
             DrawStrength(18,y,width-36,metrics.Master,"相对音量",settings.SoundVolume);
             y+=metrics.Master+8;
             int nextTab=GUI.SelectionGrid(new Rect(18,y,width-36,metrics.Tabs),tab,new[]{"设置","星级测试"},2,buttonStyle);
-            if(nextTab!=tab){stopPreviews();tab=nextTab;packDropdown=false;scroll=Vector2.zero;outerScroll=Vector2.zero;status=tab==1?"一二星只试震；三星、四星可试音或同时测试。":"所有事件统一使用总震动强度。";}
+            if(nextTab!=tab){stopPreviews();bindingPanel.Close();tab=nextTab;packDropdown=false;scroll=Vector2.zero;outerScroll=Vector2.zero;status=tab==1?"一二星只试震；三星、四星可试音或同时测试。":"所有事件统一使用总震动强度。";}
             y+=metrics.Tabs+8;
             GUI.Label(new Rect(18, y, width - 36, metrics.Top), TopText(), noteStyle);
             y += metrics.Top + 10;
@@ -228,16 +233,19 @@ namespace OC2Haptic.UI
             return tab==0?"F10 一键全关 / 全开，保留下方功能偏好。\n日常上菜 / 传菜 / Combo 仅本人；达星 / 拒单 / 超时 / 危险本队共享。\n功能开关只管自动反馈；手动测试仍服从两个总控。"
                 :"一二星仅震动；三星短音，四星音乐可选。\n本队首次达星自动庆祝，无论由谁交付；手动测试仍可用。\n音量跟随游戏主音量 / 音效，相对100%为原声。";
         }
-        private int ContentRows(){return tab==0?FeatureRows+Types.Length:2+(packDropdown?soundPacks.Length:0)+StarTypes.Length;}
+        private int ContentRows(){return tab==0?bindingPanel.Rows+FeatureRows+Types.Length:2+(packDropdown?soundPacks.Length:0)+StarTypes.Length;}
         private int VisibleRows(){return tab==0?Math.Min(ContentRows(),10):ContentRows();}
         private void DrawEventSettings(float width,float row,bool originalEnabled)
         {
-            DrawFeatureSwitch(0,width,row,"星级庆祝 · 震动",settings.StarHapticsEnabled);
-            DrawFeatureSwitch(row,width,row,"星级庆祝 · 音效",settings.StarAudioEnabled);
-            DrawFeatureSwitch(2*row,width,row,"危险／订单预警震动",settings.HazardHapticsEnabled);
+            int bindingRows=bindingPanel.Rows;
+            bindingPanel.Draw(width,row,buttonStyle,noteStyle,originalEnabled);
+            float offset=bindingRows*row;
+            DrawFeatureSwitch(offset,width,row,"星级庆祝 · 震动",settings.StarHapticsEnabled);
+            DrawFeatureSwitch(offset+row,width,row,"星级庆祝 · 音效",settings.StarAudioEnabled);
+            DrawFeatureSwitch(offset+2*row,width,row,"危险／订单预警震动",settings.HazardHapticsEnabled);
             for(int i=0;i<Types.Length;i++)
             {
-                float y=(i+FeatureRows)*row;
+                float y=offset+(i+FeatureRows)*row;
                 GUI.Label(new Rect(4,y,width-112,row-8),Names[i],labelStyle);
                 GUI.enabled=originalEnabled && CanPreview(Types[i]);
                 if(GUI.Button(new Rect(width-96,y,92,row-8),"试震",buttonStyle))Preview(Types[i],Names[i]);
@@ -325,6 +333,7 @@ namespace OC2Haptic.UI
                 Footer = TextHeight(noteStyle, Footer, body)
             };
             foreach (string name in Names) result.Row = Mathf.Max(result.Row, TextHeight(toggleStyle, name, width - 164) + 8);
+            if(tab==0)result.Row=Mathf.Max(result.Row,bindingPanel.RowHeight(width-52,buttonStyle,noteStyle));
             if(tab==1)
             {
                 result.Row=Mathf.Max(result.Row,TextHeight(buttonStyle,"四星音效："+SelectedPackName()+"  ▼",width-60)+8);
@@ -344,6 +353,7 @@ namespace OC2Haptic.UI
         {
             internal float Device, MainRow, Master, Tabs, Top, Row, Bottom, Status, Footer, TotalHeight;
         }
+        internal void InvalidateBindingPreview(){bindingPanel.InvalidatePreview();}
 
         private bool CanPreview(GameEventType? type=null,StarFeedbackMode? previewMode=null)
         {

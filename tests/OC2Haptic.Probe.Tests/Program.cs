@@ -25,6 +25,7 @@ internal static class Program
             ,{ "order warning reads registered team HUD lifetime without independent timer", OrderWarningSignatures }
             ,{ "catch message reader rejects unrelated events and zero item identity", CatchMessages }
             ,{ "native catch confirmation follows handling and enters the client catch branch", CatchConfirmationContract }
+            ,{ "binding menu can check input lookup readiness before reading local chef pads", BindingSourceContract }
         };
         int failed = 0;
         foreach (var test in tests)
@@ -46,6 +47,16 @@ internal static class Program
             byte[] body=getter.GetMethodBody().GetILAsByteArray();
             Check(body.Length==6 && body[0]==0x72 && body[5]==0x2a && getter.Module.ResolveString(BitConverter.ToInt32(body,1))==name);
         }
+    }
+    private static void BindingSourceContract()
+    {
+        var flags=BindingFlags.Static|BindingFlags.Public;
+        Check(typeof(PlayerInputLookup).GetMethod("IsAwake",flags,null,Type.EmptyTypes,null).ReturnType==typeof(bool));
+        Check(typeof(PlayerInputLookup).GetMethod("GetPadForPlayer",flags,null,new[]{typeof(PlayerInputLookup.Player)},null).ReturnType==typeof(ControlPadInput.PadNum));
+        var instance=BindingFlags.Instance|BindingFlags.Public;
+        Check(typeof(PlayerIDProvider).GetMethod("IsLocallyControlled",instance,null,Type.EmptyTypes,null).ReturnType==typeof(bool));
+        Check(typeof(PlayerIDProvider).GetMethod("GetID",instance,null,Type.EmptyTypes,null).ReturnType==typeof(PlayerInputLookup.Player));
+        Check(typeof(PlayerIDProvider).GetMethod("GetTeam",instance,null,Type.EmptyTypes,null).ReturnType==typeof(TeamID));
     }
     private static void CatchMessages()
     {

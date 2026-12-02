@@ -15,7 +15,7 @@ using UnityEngine.SceneManagement;
 
 namespace OC2Haptic
 {
-    [BepInPlugin("dev.oc2haptic.feedback", "OC2 Haptic", "0.6.6")]
+    [BepInPlugin("dev.oc2haptic.feedback", "OC2 Haptic", "0.6.7")]
     [BepInProcess("Overcooked2.exe")]
     public sealed class HapticPlugin : BaseUnityPlugin
     {
@@ -88,10 +88,11 @@ namespace OC2Haptic
                 orderWarnings=new OrderWarningSource(entity=>coordinator.Cancel(GameEventType.OrderWarning,entity,clock.Elapsed.TotalMilliseconds),CanWarnTeam);
                 orderWarningHooks=new OrderWarningHooks(Logger);
                 scoreProbe = new ScoreSourceProbe(message => Logger.LogInfo(message), () => clock.Elapsed.TotalMilliseconds);
-                menu = new HapticMenu(this, settings, engine, message => Logger.LogInfo(message),PreviewEvent,StopOutput,rewardAudio.Packs);
+                menu = new HapticMenu(this, settings, engine, message => Logger.LogInfo(message),PreviewEvent,StopOutput,rewardAudio.Packs,
+                    backend.IsConnected,PreviewBinding,ApplyMenuBinding);
                 settings.WatchOutputChanges(OnOutputSettingsChanged);
                 ready = true;
-                Logger.LogInfo("OC2Haptic initialized | 0.6.6-alpha confirmed client catch; order warning and BGM/audio diagnostics retained | x86/net35 | F6 / F10");
+                Logger.LogInfo("OC2Haptic initialized | 0.6.7-alpha manual single-device menu binding; catch/order/audio candidates retained | x86/net35 | F6 / F10");
                 Logger.LogInfo("Explicit binding required: Devices.XInputIndex and Devices.LocalGamePadSlot default to -1. No slot is guessed.");
             }
             catch (Exception error) { Logger.LogError("OC2 Haptic disabled during initialization: " + error); }
@@ -489,6 +490,14 @@ namespace OC2Haptic
 
         private void OnOutputSettingsChanged(object sender, EventArgs args)
         {
+            if(menu!=null)menu.InvalidateBindingPreview();
+            if(sender==settings)
+            {
+                StopOutput();SuspendRewardState();coordinator.Reset(clock.Elapsed.TotalMilliseconds);
+                deviceConnected=null;nextPollMs=0;Array.Clear(lastProbeIdentity,0,lastProbeIdentity.Length);
+                Logger.LogInfo("Menu binding committed | gamePad="+settings.LocalPadSlot.Value+" XInput="+settings.XInputIndex.Value);
+                return;
+            }
             personalDeliveries.Reset();
             if(sender==settings.StarHapticsEnabled || sender==settings.StarAudioEnabled || sender==settings.HazardHapticsEnabled)
             {
@@ -538,6 +547,7 @@ namespace OC2Haptic
         }
         private void StopOutput()
         {
+            if(menu!=null)menu.InvalidateBindingPreview();
             pendingFeedback.Clear();
             personalDeliveries.Reset();
             hazards.DeferReminders(clock.Elapsed.TotalMilliseconds);
@@ -588,6 +598,27 @@ namespace OC2Haptic
                     clock.Elapsed.TotalMilliseconds,settings.Intensity,settings.VolumeFor(type),previewMode);
             }
             finally {manualPreview=false;}
+        }
+        private bool PreviewBinding(int index)
+        {
+            if(!ready || menu==null || !menu.IsOpen || !focused || !settings.HapticsEnabled.Value || settings.Intensity<=0 || !backend.IsConnected(index))return false;
+            return coordinator.Preview(GameEventType.TestPulse,index,"binding-preview:"+(++previewSequence),EventFeedback.For(GameEventType.TestPulse).Pattern,
+                clock.Elapsed.TotalMilliseconds,settings.Intensity,0,StarFeedbackMode.HapticsOnly);
+        }
+        private string ApplyMenuBinding(ControllerBinding binding)
+        {
+            if(!ready || menu==null || !menu.IsOpen || !focused)return "菜单状态已变化，请重新打开后操作。";
+            bool unbound=binding.LocalPad==-1 && binding.XInputIndex==-1;
+            if(!unbound)
+            {
+                bool found=false;foreach(var choice in LocalBindingCandidates.Read())if(choice.Pad==binding.LocalPad)found=true;
+                if(!found || !backend.IsConnected(binding.XInputIndex))return "目标已变化，请重新选择并试震。";
+            }
+            StopOutput();
+            try{settings.ApplyBinding(binding);}
+            catch(IOException error){Logger.LogError("Binding save failed; memory binding restored: "+error);return "无法写入配置，原绑定已保留。请处理文件占用后重试。";}
+            catch(UnauthorizedAccessException error){Logger.LogError("Binding save failed; memory binding restored: "+error);return "没有写入配置的权限，原绑定已保留。";}
+            menu.Update();return null;
         }
 
         private void OnDestroy()
