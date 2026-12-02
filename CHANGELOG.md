@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.7.0-alpha — 2026-12-02 · opt-in round cues, direction and presets
+
+- Add the user-approved sparse10/5/3/2/1-second low pulse and natural successful timed-round triple pulse, behind one default-off level switch. Native pre-finalise clock/finished proof, one-shot thresholds and explicit bound team output; no new sound or catch-up queue.
+- Add default-off experimental screen-relative weak bias only for initial fire/burn warnings, preserving gaps/duration and falling back to the original wave for unreliable active chef/camera data. F6 includes left/centre/right previews.
+- Add Standard/Light/RemindersOnly presets as runtime transforms. Keep saved custom patterns, independent music/volume/feature flags, long negative/danger feedback and80ms binding reference. Profile changes stop motors while retaining audio.
+- Preserve Combo A and existing personal/team scopes. Native hooks, layout, spatial recognition, comfort and earlier deferred audio/order/catch/binding tests await later game/hardware validation.
+
 ## 0.6.6-alpha — 2026-12-02 · native client catch confirmation
 
 - Complete the existing personal CatchSuccess event through the pinned client InputEventMessage.Catch applied-state path. Require a nonzero opaque entity identity; reject other messages/events. No flight/carry timing inference.

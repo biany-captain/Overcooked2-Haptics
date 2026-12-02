@@ -330,3 +330,13 @@ Star3Enabled = true
 # Setting type: Boolean
 # Default value: true
 Star4Enabled = true
+
+[RoundCues]
+## Sparse10/5/3/2/1-second haptics and natural successful timed-round finish; opt in from F6.
+Enabled = false
+
+[Haptics]
+## Standard / Light / RemindersOnly; transforms runtime copies without overwriting custom wave text or audio preferences.
+Preset = Standard
+## Experimental screen-relative weak bias on initial fire/burn warnings; unreliable positions/camera keep the original pattern.
+DirectionalHazards = false

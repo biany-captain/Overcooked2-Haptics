@@ -36,7 +36,8 @@ foreach($file in @('test-report-0.4.md','test-report-0.4.1.md','design-ultra-v3.
     'implementation-status.md','distribution-policy.md','review-distribution.md','design-order-warning-draft.md',
     'test-report-0.6.4.md','test-report-0.6.5.md','batch-test-0.6.5.md','review-order-warning.md',
     'design-client-catch.md','batch-test-0.6.6.md','review-client-catch.md',
-    'test-report-0.6.6.md','design-menu-binding.md','batch-test-0.6.7.md','review-menu-binding.md')) {
+    'test-report-0.6.6.md','design-menu-binding.md','batch-test-0.6.7.md','review-menu-binding.md',
+    'test-report-0.6.7.md','design-round-direction-presets.md','batch-test-0.7.0.md','review-round-extras.md')) {
     Copy-Item -LiteralPath (Join-Path $projectRoot ('docs\'+$file)) -Destination $docsDir
 }
 if (Test-Path -LiteralPath $evidenceDir) { Copy-OC2DistributableTree -Source $evidenceDir -Destination (Join-Path $docsDir 'evidence') }
